@@ -34,6 +34,9 @@ print({f:os.path.getsize('dist/'+f)//1024 for f in ('app.js','index.html','style
 # GitHub Pages 預覽站：同一頁，標明預覽稿、不讓搜尋引擎收錄，免得和正式官網打架
 P=open('dist/index.html').read()
 P=re.sub(r'<title>.*?</title>','<title>勁香團首頁預覽稿</title>\n<meta name="robots" content="noindex,nofollow">',P,count=1); assert 'noindex' in P
+import hashlib  # 版本號：更新後一重新整理就是新的，不會新舊混用
+for f in ('app.js','style.css'):
+    n=P.count(f'"{f}"'); assert n==1,(f,n); P=P.replace(f'"{f}"',f'"{f}?v={hashlib.sha256(open("dist/"+f,"rb").read()).hexdigest()[:8]}"')
 os.makedirs('docs',exist_ok=True); shutil.copytree('assets','docs/assets',dirs_exist_ok=True)
 for f in ('app.js','style.css'): shutil.copy('dist/'+f,'docs/'+f)
 open('docs/index.html','w').write(P); open('docs/.nojekyll','w').close()
