@@ -6,7 +6,7 @@ import {Origins,STEP,Z} from './scenes/origins.js';
 import {Sieve,Fan,Finale,strata,strataUpdate,X,SY,BAG,FAN,SHOP,MACH,TW} from './scenes/descent.js';
 import {leafTexture} from './paper.js';
 import {SERIES} from './data.js';
-import {Tiger,Ride} from './tiger.js';
+import {Ride,Person} from './tiger.js';
 import {Cover} from './scenes/cover.js';
 import {foilNormal} from './foil.js';
 import {track,clamp,seg,lerp,smoother,smooth} from './util.js';
@@ -23,7 +23,10 @@ const secs=$$('main>section'),navs=$$('header nav a'),rail=$('#rail'),cardsEl=$$
 /* ---------- 捲動 → T（0～7，每幕 1） ---------- */
 $$('.shop img').forEach(im=>{let n=0;const again=()=>{if(n++<3)setTimeout(()=>{const s=im.getAttribute('src').split('?')[0];im.src=s.startsWith('data:')?s:s+'?r='+n},600*n)};im.addEventListener('error',again);if(im.complete&&!im.naturalWidth&&im.currentSrc)again()});
 let tops=[],vh=innerHeight,vw=innerWidth,portrait=false,railMax=0,sat=0;
-function measure(){vh=innerHeight;vw=innerWidth;portrait=vw/vh<1;sat=portrait?Math.max(0,parseFloat(getComputedStyle($('header')).paddingTop)-8):0;tops=secs.map(s=>s.offsetTop);tops.push(document.documentElement.scrollHeight-vh);railMax=Math.max(0,rail.scrollWidth-vw+rail.offsetLeft*2)}
+// 手機滑動時網址列會收合：構圖固定用較矮的高度，畫布一次開到較高的高度，就不必邊滑邊重建
+const touch=TIGER&&matchMedia('(pointer:coarse)').matches,probe=u=>{const e=document.createElement('i');e.style.cssText='position:fixed;visibility:hidden;height:100'+u;document.body.append(e);const h=e.offsetHeight;e.remove();return h||innerHeight};let ch=innerHeight;
+function setTops(){tops=secs.map(s=>s.offsetTop);tops.push(document.documentElement.scrollHeight-(TIGER?Math.max(innerHeight,Math.min(ch,probe('lvh'))):vh))}
+function measure(){const same=touch&&vw===innerWidth,h0=vh,c0=ch;vh=innerHeight;vw=innerWidth;ch=vh;if(touch){vh=Math.min(vh,probe('svh'),same?h0:1e5);ch=Math.max(innerHeight,probe('lvh'),same?c0:0);$('#gl').style.height=ch+'px'}portrait=vw/vh<1;sat=portrait?Math.max(0,parseFloat(getComputedStyle($('header')).paddingTop)-8):0;setTops();railMax=Math.max(0,rail.scrollWidth-vw+rail.offsetLeft*2)}
 function toT(y){for(let i=secs.length-1;i>=0;i--)if(y>=tops[i])return i+clamp((y-tops[i])/(tops[i+1]-tops[i]));return 0}
 const toY=T=>{const i=Math.min(6,Math.floor(T));return tops[i]+(T-i)*(tops[i+1]-tops[i])};
 let lenis;if(!still)lenis=new Lenis({lerp:.095,wheelMultiplier:.95,touchMultiplier:1.2});
@@ -55,7 +58,7 @@ const B={
 };
 
 if(TIGER)B.s=track([[0,1],[.12,1],[.6,.84],[1,.78],[1.8,.68],[2.06,.58],[2.95,.58],[3.08,.52],[3.96,.52],[4.12,.4],[4.93,.4],[5.08,.3],[5.9,.3],[6.08,.5],[6.4,.5],[6.58,.84],[6.74,.8],[6.92,.17],[8,.17]]);
-let tiger,cover;
+let cover,lady,boss;
 let renderer,scene,camera,sun,hemi,bf,forest,origins,sieve,fan,finale,cur=0,tt=0,phase=0,last=0,dbg=null;
 const ptr={x:0,y:0,tx:0,ty:0},ray=new THREE.Raycaster();let hover=-1,q=0,PR=1;
 const BG=(TIGER?[[0,'#eef0f1'],[1.3,'#eef0f1'],[1.9,'#e6e9ea'],[2.9,'#1c3a9e'],[3.1,'#f7941d'],[3.98,'#f7941d'],[4.1,'#1c3a9e'],[4.95,'#1c3a9e'],[5.08,'#e4e8ee'],[5.92,'#e4e8ee'],[6.07,'#10246d'],[6.45,'#10246d'],[6.6,'#e4e8ee'],[8,'#e4e8ee']]:[[0,'#f8ae3c'],[1.3,'#f8c43c'],[1.9,'#f2b92c'],[2.9,'#1c4fa3'],[3.1,'#f7cf33'],[3.98,'#f7cf33'],[4.1,'#123d2f'],[4.95,'#123d2f'],[5.08,'#d2a66b'],[5.92,'#d2a66b'],[6.07,'#1a120d'],[6.45,'#1a120d'],[6.6,'#fff0d2'],[8,'#fff0d2']]).map(([t,c])=>[t,new THREE.Color(c)]);
@@ -72,17 +75,18 @@ async function init(){
   if(TIGER){const n=foilNormal.value=await retry(()=>L.loadAsync('foil.webp'));n.wrapS=n.wrapT=THREE.RepeatWrapping;n.anisotropy=8;renderer.initTexture(n)}
   const leafMat=new THREE.MeshLambertMaterial({map:leafTexture(),side:THREE.DoubleSide}),cherryMat=[new THREE.MeshLambertMaterial({vertexColors:true}),new THREE.MeshLambertMaterial({vertexColors:true})];
   bf=TIGER?new Ride():new Butterfly();forest=new Forest(leafMat,cherryMat);origins=new Origins(tex,leafMat,cherryMat);sieve=new Sieve();fan=new Fan();finale=new Finale(tex);
-  const w=new THREE.Group();strata(w);if(TIGER)scene.add((tiger=new Tiger()).group,(cover=new Cover()).group);scene.add(bf.group,forest.group,origins.group,sieve.group,fan.group,finale.group,w);init.wall=w;
+  const w=new THREE.Group();strata(w);if(TIGER)scene.add((lady=new Person('lady')).group,(boss=new Person('boss')).group,(cover=new Cover()).group);scene.add(bf.group,forest.group,origins.group,sieve.group,fan.group,finale.group,w);init.wall=w;
   resize();const h=new URLSearchParams(location.search).get('t');if(h!==null)scrollTo(0,toY(+h));
   cur=toT(scrollY);
   // 先把所有材質編譯好，捲動時才不會頓
   Object.values(tex).forEach(x=>renderer.initTexture(x));
   [forest,origins,sieve,fan,finale].forEach(s=>s.group.visible=true);bf.set(1);renderer.compile(scene,camera);
+  if(TIGER){const T0=cur;for(const T of [.5,.9,1.2,1.6,2.1,2.35,2.6,2.85,3.14,3.36,3.56,3.73,3.92,4.5,5.3,6.2,6.6,6.9]){cur=T;draw(T,0,0);await new Promise(r=>setTimeout(r))}cur=T0}
   requestAnimationFrame(t=>{last=t;frame(t);document.body.classList.add('ready')});
 }
 function resize(){
   measure();q=renderer?q:0;PR=Math.min(devicePixelRatio||1,1.75)*[1,.78,.6][q];
-  renderer.setPixelRatio(PR);renderer.setSize(vw,vh,false);const s=q||vw<700?1024:1536;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}
+  renderer.setPixelRatio(PR);renderer.setSize(vw,TIGER?ch:vh,false);const s=q||vw<700?1024:1536;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}
   camera.aspect=vw/vh;const base=THREE.MathUtils.degToRad(35),hf=THREE.MathUtils.degToRad(31);
   camera.fov=THREE.MathUtils.radToDeg(Math.max(base,2*Math.atan(Math.tan(hf/2)/(portrait?Math.min(camera.aspect,vh<720?.425:.46):camera.aspect))));camera.updateProjectionMatrix();
 }
@@ -106,13 +110,15 @@ function quality(dt){
   else if(ql.st===2&&avg>.0215){ql.st=9;setQ(2)}
 }
 const v3=new THREE.Vector3(),v4=new THREE.Vector3(),col=new THREE.Color();
+let tick=false;
 function draw(T,t,dt){
   ptr.x+=(ptr.tx-ptr.x)*Math.min(1,dt*4);ptr.y+=(ptr.ty-ptr.y)*Math.min(1,dt*4);
   const x=cx(T),y=cy(T),z=cz(T),d=dip(T),k=portrait?0:1;
   const wob=smooth(seg(T,1,1.2))*(1-smooth(seg(T,1.75,1.95)));
   camera.position.set(x+ptr.x*.42*k+Math.sin(T*8)*.5*wob,y+ptr.y*.26*k+Math.cos(T*6.5)*.3*wob,z);
   camera.lookAt(x+ptr.x*.1*k,y+d,z-11.4);camera.rotateZ(Math.sin(T*7)*.07*wob);
-  camera.setViewOffset(vw,vh,portrait?0:-ox(T)*vw,portrait?oy(T)*vh-sat*.6:0,vw,vh);
+  if(touch){const m=renderer.shadowMap;m.autoUpdate=false;m.needsUpdate=(tick=!tick)||dbg!==null}
+  camera.setViewOffset(vw,vh,portrait?0:-ox(T)*vw,portrait?oy(T)*vh-sat*.6:0,vw,TIGER?ch:vh);
   let i=0;while(i<BG.length-2&&T>BG[i+1][0])i++;scene.background.copy(BG[i][1]).lerp(BG[i+1][1],seg(T,BG[i][0],BG[i+1][0]));
   const f=v3.set(x,y+d*.6,z-10.5);sun.target.position.copy(f);sun.position.set(f.x-5.2,f.y+8.4,f.z+18);
   // 蝴蝶
@@ -131,24 +137,24 @@ function draw(T,t,dt){
   fan.update(T,t,portrait,hover);
   renderer.render(scene,camera);
 }
-/* 虎袋版：老虎先坐在藍桌上喝咖啡看豆子；豆子躺平，牠跳上去，一路飛到台中。最後豆子落在台中，老虎坐到台灣旁邊 */
+/* 虎袋版：老闆娘與老闆坐在豆子上，從首頁一路飛到台中；最後豆子落在台中，兩位坐到台灣旁邊 */
 const sv=new THREE.Vector3(),sq=new THREE.Quaternion(),off=new THREE.Vector3(),eu=new THREE.Euler();
-// 老虎加豆子比蝴蝶高：各幕往下讓開選單與國名（PY 為直式）
+// 兩位加豆子比蝴蝶高：各幕往下讓開選單與國名（PY 為直式）
 const PY=track([[1.86,0],[2.03,-.55],[2.9,-.55],[3.03,0],[5.95,0],[6.08,-.5],[6.42,-.5],[6.56,0]]);
 const DX=track([[1.86,0],[2.03,.5],[2.9,.5],[3.03,0],[5.95,0],[6.08,-.7],[6.42,-.7],[6.56,0]]),DY=track([[1.86,0],[2.03,-1.05],[2.9,-1.05],[3.05,-.7],[3.96,-.45],[4.1,0],[4.95,0],[5.08,-.3],[5.9,-.3],[6.08,-.8],[6.42,-.8],[6.56,0]]);
 function ride(T,t,s,g){
-  cover.update(T,t,portrait);const h=tiger.group,lie=smoother(seg(T,.16,.46)),e=smoother(seg(T,.3,.6)),end=smoother(seg(T,6.7,6.86)),up=smoother(seg(T,6.76,6.92)),a=B.amp(T);
+  if(portrait){const k=1+.22*(1-smoother(seg(T,.5,1)));s*=k;g.scale.multiplyScalar(k)} // 手機首頁讓兩位大一點
+  cover.update(T,t,portrait,vw/vh);const up=smoother(seg(T,6.76,6.92)),a=B.amp(T),hop=x=>Math.sin(clamp(x)*Math.PI),bob=phase*.42;
   // 飛行姿態比蝴蝶平穩，像坐在小船上
-  const on=smoother(seg(T,.3,.7));g.rotation.set(lerp(g.rotation.x,g.rotation.x*.18+.16,on),g.rotation.y*lerp(1,.8,on),g.rotation.z*lerp(1,.4,on)*(1-up)+.35*up);
-  const L=lie*(1-up),rock=Math.sin(phase*.42)*(.1+.22*a);
-  bf.inner.rotation.set(0,L*rock,L*Math.PI/2);bf.inner.position.y=-.92*L+Math.abs(Math.sin(phase*.42))*.05*a*L;
-  if(!portrait){g.position.x+=DX(T);g.position.y+=DY(T)}else g.position.y+=PY(T);
-  const hop=x=>Math.sin(x*Math.PI);
-  off.set(-.04,.9+Math.abs(Math.sin(phase*.42+.5))*.07*a,-.02).multiplyScalar(s).applyQuaternion(g.quaternion).add(g.position);
-  sv.set(...(portrait?[-1.4,-2.02,.5]:[-3.55,-1.2,.5]));h.position.lerpVectors(sv,off,e);h.position.y+=hop(e)*1.15;h.position.z+=hop(e)*.8;
-  h.quaternion.copy(sq.setFromEuler(eu.set(0,.12,-hop(e)*.35))).slerp(g.quaternion,e);h.scale.setScalar(lerp(portrait?1:1.42,s*.98,e));
-  if(end>0){sv.set(X+(portrait?1.3:2),TW-(portrait?1.5:1.62),Z+.9);h.position.lerp(sv,end);h.position.y+=hop(end)*.6;h.quaternion.slerp(sq.setFromEuler(eu.set(0,-.12,0)),end);h.scale.setScalar(lerp(.84*.98,portrait?.72:1.12,end))}
-  const f=T<.9?1-e:0;tiger.update(t,clamp(ptr.x*.7+f*.55-end*.75+(1-f)*(1-end)*Math.sin(t*.6)*.3,-1,1),clamp(ptr.y*.6+f*.35+end*.3,-1,1));
+  const on=lerp(.8,1,smoother(seg(T,.3,.7)));g.rotation.set(lerp(g.rotation.x,g.rotation.x*.18+.14,on),g.rotation.y*lerp(1,.8,on),g.rotation.z*lerp(1,.4,on)*(1-up)+.35*up);
+  const L=1-up,go_=hop(seg(T,.16,.3))-hop(seg(T,.3,.56))*1.4; // 出發：先往下蹲，再彈起來
+  bf.inner.scale.setScalar(lerp(1,1.05,L));bf.inner.rotation.set(0,L*Math.sin(bob)*(.08+.14*a),L*Math.PI/2);bf.inner.position.y=-L+Math.abs(Math.sin(bob))*.05*a*L;
+  if(!portrait){g.position.x+=DX(T);g.position.y+=DY(T)}else g.position.y+=PY(T)-.42*smoother(seg(T,3.12,3.24))*(1-smoother(seg(T,3.42,3.54)));g.position.y+=.24*(1-smoother(seg(T,.6,.95)))-go_*.16;
+  [[lady.group,-.56,.66,.04,.8,.3],[boss.group,.53,.68,-.1,1.7,.36]].forEach(([w,x,y,z,ph,at],i)=>{
+    off.set(x,y+Math.abs(Math.sin(bob+ph))*.06*a+hop(seg(T,at,at+.2))*.42,z).multiplyScalar(s).applyQuaternion(g.quaternion).add(g.position);w.position.copy(off);w.quaternion.copy(g.quaternion);w.scale.setScalar(s);
+    if(T>6.68){const q=smoother(seg(T,6.7+i*.025,6.84+i*.025));sv.set(X+(portrait?[.8,1.5][i]:Math.min(2.78,1.88*vw/vh-.5)-1+i),TW+(portrait?-1.62:-1.86),Z+.95-i*.14);w.position.lerp(sv,q);w.position.y+=hop(q)*.7;w.quaternion.slerp(sq.setFromEuler(eu.set(0,-.1,0)),q);w.scale.setScalar(lerp(s,portrait?.68:.96,q))} // 依序跳下來坐好
+  });
+  const end=smoother(seg(T,6.7,6.86)),look=clamp(ptr.x*.7+(1-end)*Math.sin(t*.6)*.3-end*.6,-1,1),ly=clamp(ptr.y*.6+end*.25,-1,1);lady.update(t,look,ly);boss.update(t+.7,look,ly);
 }
 const v2=new THREE.Vector2(9,9);
 let act=-1,sc=-1;
@@ -160,10 +166,10 @@ function ui(T){
     cardsEl.forEach((c,j)=>{const m=c.offsetLeft+c.offsetWidth/2+xx+rail.offsetLeft,n=clamp((m-vw/2)/vw,-1.2,1.2);c.style.transform=still?'':`translate3d(0,${(enter*(260+j*70)+Math.abs(n)*18).toFixed(1)}px,${(-Math.abs(n)*190).toFixed(1)}px) rotateY(${(-n*34).toFixed(2)}deg) rotateZ(${(n*2.4+enter*(j%2?9:-9)).toFixed(2)}deg)`})}
 }
 const smoothRail=t=>t;
-addEventListener('resize',()=>{const T=cur;resize();if(!lenis)return;lenis.resize();if(Math.abs(toT(scrollY)-T)>.05)lenis.scrollTo(toY(T),{immediate:true})});
+addEventListener('resize',()=>{const T=cur;if(touch&&innerWidth===vw&&innerHeight<=ch&&innerHeight>ch*.72){const h=tops[1];setTops();if(tops[1]===h)return}else resize();if(!lenis)return;lenis.resize();if(Math.abs(toT(scrollY)-T)>.05)lenis.scrollTo(toY(T),{immediate:true})});
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;ptr.tx=e.clientX/vw*2-1;ptr.ty=-(e.clientY/vh*2-1);(ptr.n||=new THREE.Vector2()).set(ptr.tx,ptr.ty)},{passive:true});
 addEventListener('click',e=>{if(portrait||cur<4||cur>5||hover<0||e.target.closest('a,button'))return;if(hover===fan.active)pick.click();else go(4.16+.76*hover/(SERIES.length-1),{duration:.9})});
 list.forEach((a,i)=>a.addEventListener('mouseenter',()=>{hover=i}));
-window.__pa={go,dbg:()=>({tiger,cover,renderer,sun,setQ,ql,forest,finale,bf,BG,wall:init.wall}),set:T=>{dbg=T;if(T!=null)cur=T},get T(){return cur},info:()=>({T:cur,q,PR,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),
+window.__pa={go,dbg:()=>({lady,boss,cover,renderer,sun,setQ,ql,forest,finale,bf,BG,wall:init.wall}),set:T=>{dbg=T;if(T!=null)cur=T},get T(){return cur},info:()=>({T:cur,q,PR,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),
   shot(T,t=2){dbg=T;cur=T;tt=t;ui(T);draw(T,t,.016);renderer.render(scene,camera)}};
 init();

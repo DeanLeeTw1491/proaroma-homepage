@@ -1,6 +1,7 @@
-/* 袋子上的那隻老虎，拆成身體、頭、拿杯子的手，做成會動的紙雕；另有印著牠的銀袋 */
+/* 坐在生豆上的老闆娘與老闆、袋面的橘色印花，以及印著老虎的銀袋 */
 import * as THREE from 'three';
 import D from './tiger.json';
+import PEOPLE from './people.json';
 import {paperMat,edgeMat,toShapes,extrude} from './paper.js';
 import {foilMat} from './foil.js';
 import {merge} from './butterfly.js';
@@ -13,31 +14,23 @@ const cut=(list,k,z,d=.05)=>{const m=new THREE.Mesh(merge(toShapes(list).map(s=>
 /* 橘色字母、豆子（袋面的印花） */
 export const bit=(k,c='orange',d=.12)=>cut(D.bits[k],c,0,d);
 
-export class Tiger{
-  constructor(){
-    const g=this.group=new THREE.Group();
-    g.add(cut(D.back,'white',-.055,.05),cut(D.body.base,'blue',0),cut(D.body.orange,'orange',.05),cut(D.body.silver,'white',.05));
-    const h=this.head=new THREE.Group(),px=0,py=-.12;h.position.set(px,py,.17);
-    const hi=new THREE.Group();hi.position.set(-px,-py,0);h.add(hi);hi.add(cut(D.head.base,'blue',0),cut(D.head.orange,'orange',.05),cut(D.whisker,'blue',.03,.03));
-    // 眼睛獨立，才能轉眼珠、眨眼；其餘銀色部位是耳朵與嘴邊
-    const eye=(q)=>D.pupil.findIndex(([x,y])=>{const xs=q.o.map(p=>p[0]),ys=q.o.map(p=>p[1]);return x>Math.min(...xs)&&x<Math.max(...xs)&&y>Math.min(...ys)&&y<Math.max(...ys)&&Math.max(...xs)-Math.min(...xs)<.32});
-    hi.add(cut(D.head.silver.filter(q=>eye(q)<0),'white',.05));
-    this.eyes=D.head.silver.filter(q=>eye(q)>=0).map(q=>{const[x,y,r]=D.pupil[eye(q)],e=new THREE.Group();e.position.set(x,y,0);const w=cut([q],'white',.05);w.position.x=-x;w.position.y=-y;
-      const s=new THREE.Shape();s.absarc(0,0,r,0,Math.PI*2);const p=new THREE.Mesh(extrude([s],.03,1,10),mats().blue);p.position.z=.1;p.castShadow=true;e.add(w,p);hi.add(e);return{e,p}});
-    g.add(h);
-    const a=this.arm=new THREE.Group(),ax=.02,ay=-.68;a.position.set(ax,ay,.33);const ai=new THREE.Group();ai.position.set(-ax,-ay,0);a.add(ai);
-    ai.add(cut(D.cup.base,'blue',-.09),cut(D.cup.silver,'white',-.04),cut(D.arm.base,'blue',0),cut(D.arm.orange,'orange',.05));
-    this.steam=D.steam.map((q,i)=>{const m=new THREE.Group();m.add(cut(q,'blue',-.05,.04),cut(D.steamBack[i],'white',-.09,.03));ai.add(m);return m});g.add(a);
+/* 老闆娘（比讚）與老闆（笑開懷）：照袋上老虎的畫法做的紙片 */
+export class Person{
+  constructor(k){
+    const d=PEOPLE[k],g=this.group=new THREE.Group(),flat=m=>{m.castShadow=false;return m},set=(to,p,z=0)=>{for(const[l,c,dz]of[['base','blue',0],['orange','orange',.045],['white','white',.045]])if(p[l].length)to.add(flat(cut(p[l],c,z+dz,.045)))};
+    g.add(cut(d.back,'white',-.055,.05));set(g,d.body);const h=this.head=new THREE.Group();h.position.set(0,.02,.13);const hi=new THREE.Group();hi.position.y=-.02;h.add(hi);g.add(h);set(hi,d.head);
+    if(d.eyes)this.eyes=d.eyes.map(([x,y,a,b])=>{const s=new THREE.Shape();s.absellipse(0,0,a,b,0,Math.PI*2);const e=flat(new THREE.Mesh(extrude([s],.03,1,10),mats().blue));e.position.set(x,y,.09);e.userData={x,y};hi.add(e);return e});
+    if(d.mouth){const m=this.mouth=new THREE.Group(),y=.17;m.position.set(0,y,.075);const i=new THREE.Group();i.position.y=-y;m.add(i);set(i,d.mouth);hi.add(m);const e=this.smile=new THREE.Group(),ey=.39;e.position.set(0,ey,.075);const j=new THREE.Group();j.position.y=-ey;e.add(j);set(j,d.smile);hi.add(e)}
+    if(d.arm){const a=this.arm=new THREE.Group(),x=-.4,y=-.24;a.position.set(x,y,.2);const i=new THREE.Group();i.position.set(-x,-y,0);a.add(i);set(i,d.arm);g.add(a)}
   }
-  update(t,lx=0,ly=0){
-    this.head.rotation.set(-ly*.1,lx*.22+Math.sin(t*.7)*.05,Math.sin(t*.9)*.045-lx*.03);
-    this.arm.rotation.z=.035+Math.sin(t*1.15)*.045;this.group.children[0].rotation.z=0;
-    const b=(t*.31)%1,k=b>.955?Math.abs(Math.cos((b-.955)/.045*Math.PI)):1;
-    this.eyes.forEach(({e,p})=>{e.scale.y=Math.max(.08,k);p.position.x=clamp(lx,-1,1)*.022;p.position.y=clamp(ly,-1,1)*.02});
-    this.steam.forEach((m,i)=>{const q=(t*.42+i*.5)%1,s=Math.sin(q*Math.PI);m.scale.set(.6+.4*s,Math.max(.05,.35+.65*s),1);m.position.y=(1-m.scale.y)*.1+q*.1;m.position.x=(1-m.scale.x)*.85+Math.sin(t*2+i*2)*.012;m.visible=s>.06});
+  update(t,lx,ly){
+    this.head.rotation.set(-ly*.08,lx*.16+Math.sin(t*.8)*.05,Math.sin(t*1.05)*.05-lx*.03);
+    if(this.eyes){const b=(t*.27+.4)%1,k=b>.955?Math.max(.1,Math.abs(Math.cos((b-.955)/.045*Math.PI))):1;this.eyes.forEach(e=>{e.scale.y=k;e.position.x=e.userData.x+clamp(lx,-1,1)*.018;e.position.y=e.userData.y+clamp(ly,-1,1)*.014})}
+    if(this.mouth){const w=smooth(clamp(Math.sin(t*.9)*2));this.mouth.scale.y=.86+.2*Math.sin(t*7.5)*w;this.smile.position.y=.39+Math.sin(t*1.8)*.006}
+    if(this.arm){const w=smooth(clamp(Math.sin(t*.75+1)*2.2));this.arm.rotation.z=Math.sin(t*1.2)*.03+Math.abs(Math.sin(t*4.5))*.085*w;this.arm.position.y=-.24+Math.abs(Math.sin(t*4.5))*.03*w}
   }
 }
-/* 去旅行的那顆生豆：不變形，躺平後讓老虎坐著飛（介面與 Butterfly 相同） */
+/* 去旅行的那顆生豆：不變形，躺平讓他們坐著飛（介面與 Butterfly 相同） */
 export class Ride{
   constructor(){
     this.group=new THREE.Group();this.inner=new THREE.Group();this.inner.rotation.order='ZYX';this.group.add(this.inner);this.u=0;

@@ -50,7 +50,7 @@ os.makedirs('dist/tiger',exist_ok=True)
 subprocess.run([S+'esbuild','src/main.js','--define:TIGER=true','--bundle','--minify','--format=iife','--target=es2022','--alias:three=./vendor/three/three.module.js','--alias:lenis=./vendor/lenis/lenis.mjs','--outfile=dist/tiger/app.js','--log-level=warning','--legal-comments=none'],check=True)
 V=swap(T,[('content="#fff0d2"','content="#e4e8ee"'),("fill='%23c4161c'","fill='%231c3a9e'"),('src="assets/','src="../assets/'),
  ('--c:#bf2f2a','--c:#1c3a9e'),('--c:#c9341f','--c:#1c3a9e'),('--c:#1d3f94','--c:#1c3a9e'),('--c:#1d6a4b','--c:#1c3a9e'),
- ('往下滑，打開它','往下滑，跟牠出發'),
+ ('往下滑，打開它','往下滑，跟他們出發'),('>跟著牠，<','>跟著他們，<'),
  ('保住剛到港的新鮮。</p>','保住剛到港的新鮮。到你手上時，裝的是這隻老虎。</p>')])
 if '--fonts' in sys.argv or not os.path.exists('assets-tiger/fonts/serif.woff2'):
     os.makedirs('assets-tiger/fonts',exist_ok=True); open(S+'chars-tiger.txt','w').write(''.join(sorted(set(V+open(S+'chars.txt').read()))))

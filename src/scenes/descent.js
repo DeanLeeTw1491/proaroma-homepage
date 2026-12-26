@@ -15,7 +15,7 @@ export const X=STEP*3,SY=[-17,-26,-35,-44],BAG=-54,FAN=-74,SHOP=-92,MACH=-108,TW
 export function strata(group){ // 牆面：像地層一樣一張蓋一張
   const wall=(top,bot,c,z,a=.5,f=.55,ph=0)=>{const s=new THREE.Shape(),x0=X-22,x1=X+22;s.moveTo(x0,bot);for(let x=x0;x<=x1;x+=.35)s.lineTo(x,top+a*Math.sin(x*f+ph)+a*.4*Math.sin(x*f*2.7+ph));s.lineTo(x1,bot);const m=sheet([s],c,.09,{uv:.22,edge:.4});m.position.z=z;g.add(m);return m};let g;const lay=group.userData.lay=[];
   let z=Z-5.4;const st=(top,bot,cs,ph)=>{group.add(g=new THREE.Group());lay.push(g);cs.forEach((c,i)=>wall(top-i*.85,bot,c,z+=.1,.42,.5+i*.07,ph+i*1.7))};
-  if(TIGER){st(-6,-76,['#1c3a9e','#eef1f5','#f7941d'],0);st(-61.5,-94,['#eef1f5','#3a62d0','#1c3a9e'],2);st(-81.5,-110,['#f7941d','#ffffff','foil'],4);st(-98,-130,['#f7941d','#1c3a9e','#10246d'],1);st(-114.5,-140,['#f7941d','#ffffff','foil'],3)}else{st(-6,-76,['#8b5a2c','#e58a2b','#f7cf33'],0);st(-61.5,-94,['#e5533c','#1f7a55','#123d2f'],2);st(-81.5,-110,['#bf161c','#e5733c','#d2a66b'],4);st(-98,-130,['#8d2a1a','#4a2012','#1a120d'],1);st(-114.5,-140,['#e5533c','#fbc54a','#fff0d2'],3)}
+  if(TIGER){st(-6,-76,['#1c3a9e','#eef1f5','#f7941d'],0);st(-61.5,-94,['#eef1f5','#3a62d0','#1c3a9e'],2);st(-81.5,-110,['#f7941d','#ffffff','foil'],4);st(-98,-130,['#f7941d','#1c3a9e','#10246d'],1);st(-114.5,-148,['#f7941d','#ffffff','foil'],3)}else{st(-6,-76,['#8b5a2c','#e58a2b','#f7cf33'],0);st(-61.5,-94,['#e5533c','#1f7a55','#123d2f'],2);st(-81.5,-110,['#bf161c','#e5733c','#d2a66b'],4);st(-98,-130,['#8d2a1a','#4a2012','#1a120d'],1);st(-114.5,-140,['#e5533c','#fbc54a','#fff0d2'],3)}
 }
 // 直式畫面看得比較高：下一層紙先往下讓，轉場時才升上來
 export function strataUpdate(group,T,portrait){[[8,3.95,4.1],[4.5,4.92,5.07],[6,5.9,6.07],[9,6.42,6.6]].forEach(([s,a,b],i)=>group.userData.lay[i+1].position.y=portrait?-s*(1-smooth(seg(T,a,b))):0)}
@@ -108,6 +108,7 @@ export class Finale{
     G.add(w);
     if(TIGER){ // 袋子上的藍色大圓、和散在四周的印花
       const o=new THREE.Shape();o.absarc(0,0,3.05,0,Math.PI*2);this.disc=sheet([o],INK.blue,.1,{seg:80,edge:.25});this.disc.position.set(0,TW+.1,-2.85);G.add(this.disc);
+      const r=rng(23),f=new THREE.Shape();f.moveTo(-16,-9);let y=0;for(let x=-16;x<=16;x+=.09){y+=(r()-.5)*.07-y*.12;f.lineTo(x,y+.03*Math.sin(x*.9))}f.lineTo(16,-9);this.floor=sheet([f],INK.blue,.1,{uv:.3,edge:.25});this.floor.position.z=1.3;G.add(this.floor); // 跟第一幕呼應的藍桌面
       this.bits=[['C',-3.2,2.55,1.15,-1.2],['O',3.5,2.2,.95,0],['F2',3.6,.95,1.05,.1],['bean2',-3.75,1.35,.9,.2],['bean1',3.7,-.25,.85,0],['sq',-2.6,-2.75,1,0],['E2',-3.35,.1,1,.1]].map(([k,x,y,s,r])=>{const m=bit(k,'orange',.08);m.position.set(x,TW+y,-2.6);m.scale.set(s,s,1);m.rotation.z=r;m.userData={y:TW+y,r};G.add(m);return m});
     }
   }
@@ -117,6 +118,6 @@ export class Finale{
     this.mach.scale.setScalar(portrait?.72:1);this.ph.rotation.y=Math.sin(t*.5)*.07;this.ph.position.y=-.1-(1-outCubic(seg(a,.3,1)))*2;
     const b=seg(T,6.42,6.66);this.lay.forEach((l,i)=>l.position.z=i*lerp(.02,.19,outCubic(b)));this.tw.rotation.set(-.12,lerp(.5,portrait?0:-.16,smoother(b)),0);this.tw.scale.setScalar(portrait?.72:1);
     const c=seg(T,6.86,6.93);this.rip.forEach((r,i)=>{const q=(t*.45+i/3)%1;r.visible=c>0;r.scale.set(.16+q*.62*c,.16+q*.62*c,Math.max(.001,1-q))});
-    if(TIGER){this.disc.scale.setScalar((portrait?.74:1)*Math.max(.001,outBack(seg(T,6.46,6.64),1)));this.bits.forEach((m,i)=>{m.position.y=m.userData.y+Math.sin(t*.8+i)*.05;m.rotation.z=m.userData.r+Math.sin(t*.6+i)*.05;m.visible=!portrait})}
+    if(TIGER){this.floor.visible=!portrait;this.floor.position.y=TW-2.42-(1-smoother(seg(T,6.6,6.78)))*2.5;this.disc.scale.setScalar((portrait?.74:1)*Math.max(.001,outBack(seg(T,6.46,6.64),1)));this.bits.forEach((m,i)=>{m.position.y=m.userData.y+Math.sin(t*.8+i)*.05;m.rotation.z=m.userData.r+Math.sin(t*.6+i)*.05;m.visible=!portrait})}
   }
 }

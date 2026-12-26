@@ -79,7 +79,27 @@ def pick(x0,y0,x1,y1,minA=150):   # 只留完整落在框裡的碎片
 for k,(x0,y0,x1,y1) in box.items(): out['bits'][k]=nz(polys(pick(x0-6,y0-6,x1+6,y1+6),30),(x0+x1)/2,(y0+y1)/2,150.)
 tz=dil(head|body|arm|cup,4)
 out['print']=nz(polys(org&~tz&(xx>60)&(xx<1010)&(yy>60),40),0,0,1000.)   # 整面袋子的印花，做銀袋用
-json.dump(out,open('src/tiger.json','w'),separators=(',',':'))
+# 袋上沒有的 P、R、A、M：照同樣的粗筆刷筆觸畫（O 直接用袋上的）
+def glyph(strokes,seed,w=.106,S=220):
+    rg=np.random.default_rng(seed); n=int(S*1.7)*K; Y,X=np.mgrid[0:n,0:n]/(S*K)-.35; d=np.full((n,n),9.)
+    for pts in strokes:                                     # 每筆：控制點 → 平滑曲線，粗細略有變化
+        p=np.array(pts,float); p=np.vstack([2*p[0]-p[1],p,2*p[-1]-p[-2]]); q=[]
+        for i in range(1,len(p)-2):
+            a,b_,c,e=p[i-1:i+3]
+            for s_ in np.linspace(0,1,14,endpoint=i==len(p)-3): q.append(.5*((2*b_)+(-a+c)*s_+(2*a-5*b_+4*c-e)*s_*s_+(-a+3*b_-3*c+e)*s_**3))
+        q=np.array(q); r0,r1=rg.uniform(.92,1.1,2)
+        for i in range(len(q)-1):
+            u=q[i+1]-q[i]; L=(u**2).sum()+1e-9; h_=np.clip(((X-q[i][0])*u[0]+(Y-q[i][1])*u[1])/L,0,1); s_=(i+h_)/(len(q)-1)
+            d=np.minimum(d,np.hypot(X-q[i][0]-h_*u[0],Y-q[i][1]-h_*u[1])-w*(r0+(r1-r0)*s_))
+    ns=lambda f: cv2.resize(rg.random((f,f)).astype('float32'),(n,n),interpolation=cv2.INTER_CUBIC)-.5
+    d=d+ns(9)*.03+ns(34)*.016+ns(90)*.007                    # 手刻邊緣
+    dry=(ns(60)+ns(120)*.8>.56)&(Y>.8)                       # 筆尾乾刷的小缺口
+    return nz(polys((d<0)&~dry,30,.5,2.),.5*S+.35*S,.5*S+.35*S,S)
+out['bits']['P']=glyph([[(.16,.1),(.14,.5),(.17,.93)],[(.17,.12),(.52,.08),(.7,.3),(.5,.54),(.2,.56)]],3)
+out['bits']['R']=glyph([[(.15,.1),(.17,.5),(.13,.93)],[(.16,.12),(.5,.08),(.66,.29),(.48,.5),(.2,.52)],[(.36,.54),(.52,.72),(.72,.92)]],5)
+out['bits']['A']=glyph([[(.42,.08),(.27,.48),(.08,.93)],[(.42,.08),(.6,.5),(.76,.92)],[(.24,.66),(.45,.63),(.62,.66)]],8,.1)
+out['bits']['M']=glyph([[(.16,.1),(.12,.5),(.08,.93)],[(.17,.1),(.32,.4),(.49,.64)],[(.49,.64),(.66,.38),(.8,.09)],[(.8,.1),(.85,.5),(.9,.93)]],11,.098)
+json.dump({k:v for k,v in out.items() if k not in('back','steamBack')},open('src/tiger.json','w'),separators=(',',':'))
 # 對照圖
 S=900; cv=np.full((S,S*2,3),(214,210,205),'uint8'); C={'b':(158,58,28),'o':(29,148,247),'s':(238,234,230)}
 def draw(P,c,ox=330,oy=430,u=330):
@@ -89,6 +109,6 @@ for k in('body','head'):
     draw(out[k]['base'],C['b']);draw(out[k]['orange'],C['o']);draw(out[k]['silver'],C['s'])
 draw(out['cup']['base'],C['b']);draw(out['cup']['silver'],C['s']);draw(out['arm']['base'],C['b']);draw(out['arm']['orange'],C['o']);draw(out['whisker'],C['b']);[draw(q,C['b']) for q in out['steam']]
 for x,y,q in out['pupil']: cv2.circle(cv,(int(x*330+330),int(430-y*330)),int(q*330),C['b'],-1,cv2.LINE_AA)
-for i,(k,p) in enumerate(out['bits'].items()): draw(p,C['o'],S+130+(i%4)*210,130+(i//4)*230,120)
+for i,(k,p) in enumerate(out['bits'].items()): draw(p,C['o'],S+120+(i%4)*215,110+(i//4)*220,150 if k in 'PRAM' else 120)
 if len(sys.argv)>1: cv2.imwrite(sys.argv[1],cv)
 import os; print(os.path.getsize('src/tiger.json')//1024,'KB',{k:(sum(len(p['o'])+sum(map(len,p['h'])) for q in (v.values() if isinstance(v,dict) and k!='bits' else []) for p in q)) for k,v in out.items()})

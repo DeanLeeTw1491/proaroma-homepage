@@ -1,7 +1,7 @@
 
 /* ===== 虎袋版：銀箔、橘、藍 ===== */
 :root{--base:#e4e8ee;--red:#1c3a9e;--cream:#f6f7f9;--deep:#14245f;--sun:#f7941d}
-.hero{left:auto;right:var(--pad);text-align:right;color:#fff}.hero h1{color:#fff}.hero small{color:var(--sun)}
+.hero{left:0;right:0;text-align:center;color:#fff}.hero h1{color:#fff}.hero small{color:var(--sun)}
 .hint{right:auto;left:50%;margin-left:-5.2em;top:clamp(84px,12.5vh,116px);bottom:auto}
 .follow{left:var(--pad)}
 /* 紙標籤改成小銀袋：上緣一條封口壓紋 */
