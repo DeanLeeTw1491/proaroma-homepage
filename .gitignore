@@ -1,0 +1,7 @@
+.DS_Store
+.claude/
+.tools/
+__pycache__/
+# 本機產出與客戶原始素材不上傳
+dist/
+prep/raw/
