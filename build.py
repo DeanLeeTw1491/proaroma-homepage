@@ -18,7 +18,7 @@ if '--fonts' in sys.argv or not os.path.exists('assets/fonts/serif.woff2'):
     J=[(S+'tgz/NotoSerifTC-900.ttf','serif'),(S+'tgz/Sans-500.ttf','sans500'),(S+'tgz/Sans-700.ttf','sans700'),(S+'tgz/LondrinaSolid-Black.ttf','cut')]
     for p in [subprocess.Popen([os.path.dirname(sys.executable)+'/pyftsubset',a,'--text-file='+S+'chars.txt','--flavor=woff2','--layout-features=*',f'--output-file=assets/fonts/{b}.woff2']) for a,b in J]: p.wait()
 os.makedirs('dist/assets',exist_ok=True)
-subprocess.run([S+'esbuild','src/main.js','--bundle','--minify','--format=iife','--target=es2022','--alias:three=./vendor/three/three.module.js','--alias:lenis=./vendor/lenis/lenis.mjs','--outfile=dist/app.js','--log-level=warning','--legal-comments=none'],check=True)
+subprocess.run([S+'esbuild','src/main.js','--define:TIGER=false','--bundle','--minify','--format=iife','--target=es2022','--alias:three=./vendor/three/three.module.js','--alias:lenis=./vendor/lenis/lenis.mjs','--outfile=dist/app.js','--log-level=warning','--legal-comments=none'],check=True)
 shutil.copytree('assets','dist/assets',dirs_exist_ok=True)
 open('dist/style.css','w').write(C)
 open('dist/index.html','w').write(T.replace('<!--CSS-->','<link rel="stylesheet" href="style.css">').replace('<!--JS-->','<script src="app.js"></script>'))
@@ -40,3 +40,28 @@ for f in ('app.js','style.css'):
 os.makedirs('docs',exist_ok=True); shutil.copytree('assets','docs/assets',dirs_exist_ok=True)
 for f in ('app.js','style.css'): shutil.copy('dist/'+f,'docs/'+f)
 open('docs/index.html','w').write(P); open('docs/.nojekyll','w').close()
+
+# ---------- 虎袋版：同一套場景，配色與主角換成銀色豆袋 → dist/tiger、docs/tiger ----------
+def swap(t,pairs):
+    for a,c in pairs:
+        assert t.count(a)>=1,a; t=t.replace(a,c)
+    return t
+os.makedirs('dist/tiger',exist_ok=True)
+subprocess.run([S+'esbuild','src/main.js','--define:TIGER=true','--bundle','--minify','--format=iife','--target=es2022','--alias:three=./vendor/three/three.module.js','--alias:lenis=./vendor/lenis/lenis.mjs','--outfile=dist/tiger/app.js','--log-level=warning','--legal-comments=none'],check=True)
+V=swap(T,[('content="#fff0d2"','content="#e4e8ee"'),("fill='%23c4161c'","fill='%231c3a9e'"),('src="assets/','src="../assets/'),
+ ('--c:#bf2f2a','--c:#1c3a9e'),('--c:#c9341f','--c:#1c3a9e'),('--c:#1d3f94','--c:#1c3a9e'),('--c:#1d6a4b','--c:#1c3a9e'),
+ ('往下滑，打開它','往下滑，跟牠出發'),
+ ('保住剛到港的新鮮。</p>','保住剛到港的新鮮。到你手上時，裝的是這隻老虎。</p>')])
+if '--fonts' in sys.argv or not os.path.exists('assets-tiger/fonts/serif.woff2'):
+    os.makedirs('assets-tiger/fonts',exist_ok=True); open(S+'chars-tiger.txt','w').write(''.join(sorted(set(V+open(S+'chars.txt').read()))))
+    for a,f in ((S+'tgz/NotoSerifTC-900.ttf','serif'),(S+'tgz/Sans-500.ttf','sans500'),(S+'tgz/Sans-700.ttf','sans700')):
+        subprocess.run([os.path.dirname(sys.executable)+'/pyftsubset',a,'--text-file='+S+'chars-tiger.txt','--flavor=woff2','--layout-features=*',f'--output-file=assets-tiger/fonts/{f}.woff2'],check=True)
+VC=C.replace('url(assets/fonts/cut','url(../assets/fonts/cut').replace('url(assets/fonts/','url(fonts/')+open('src/tiger.css').read()
+for d in ('dist/tiger','docs/tiger'):
+    shutil.copytree('assets-tiger',d,dirs_exist_ok=True); open(d+'/style.css','w').write(VC)
+    if d!='dist/tiger': shutil.copy('dist/tiger/app.js',d+'/app.js')
+h=lambda f:hashlib.sha256(open('dist/tiger/'+f,'rb').read()).hexdigest()[:8]
+V=V.replace('<!--CSS-->',f'<link rel="stylesheet" href="style.css?v={h("style.css")}">').replace('<!--JS-->',f'<script src="app.js?v={h("app.js")}"></script>')
+V=re.sub(r'<title>.*?</title>','<title>勁香團首頁預覽稿・虎袋版</title>\n<meta name="robots" content="noindex,nofollow">',V,count=1); assert 'noindex' in V
+for d in ('dist/tiger','docs/tiger'): open(d+'/index.html','w').write(V)
+print('tiger',{f:os.path.getsize('dist/tiger/'+f)//1024 for f in ('app.js','style.css','foil.webp')},'KB')

@@ -1,6 +1,7 @@
 /* 紙雕材質與幾何：所有東西都是「有厚度的紙」，紙邊比紙面淺一階 */
 import * as THREE from 'three';
 import {rng} from './util.js';
+import {foilMat} from './foil.js';
 
 let grain,bump;
 function makeTextures(){
@@ -33,7 +34,7 @@ export function toShapes(list,s=1,ox=0,oy=0){
 export function scaleUV(g,k){const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*k,u.getY(i)*k);return g}
 export function extrude(shapes,depth=.05,uv=.4,seg=14){return scaleUV(new THREE.ExtrudeGeometry(shapes,{depth,bevelEnabled:false,curveSegments:seg}),uv)}
 export function sheet(shapes,color,depth=.05,o={}){
-  const m=new THREE.Mesh(extrude(shapes,depth,o.uv??.4,o.seg),pair(color,o.edge));
+  const m=new THREE.Mesh(extrude(shapes,depth,TIGER&&color==='foil'?o.fuv??.085:o.uv??.4,o.seg),TIGER&&color==='foil'?[foilMat({wrinkle:o.wrinkle}),edgeMat('#fff',0)]:pair(color,o.edge));
   m.castShadow=o.cast!==false;m.receiveShadow=true;return m;
 }
 export function roundRect(w,h,r,x=-w/2,y=-h/2){

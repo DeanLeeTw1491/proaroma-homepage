@@ -12,3 +12,10 @@
 - 商品價格與庫存是 2026-12-26 從官網抓的固定資料，不會自動更新。
 - 圖片、Logo 與商標屬於勁香有限公司。
 - 使用 Three.js、Lenis（皆為 MIT 授權，見 `vendor/`）。
+
+## 虎袋版（銀、橘、藍）
+
+跟銀色豆袋統一視覺的另一個版本，放在 `/tiger/`。兩版共用同一套場景，編譯時以 `TIGER` 開關分開，`build.py` 會一次輸出兩版。
+
+- `src/tiger.js`：袋子上的老虎（可動）、牠坐的生豆、銀袋；`src/foil.js`：銀箔材質；`src/scenes/cover.js`：第一幕；`src/tiger.css`：配色
+- `prep/tiger.py`：從豆袋照片描出老虎與字母；`prep/foil.py`：產生銀箔皺褶

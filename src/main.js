@@ -6,11 +6,14 @@ import {Origins,STEP,Z} from './scenes/origins.js';
 import {Sieve,Fan,Finale,strata,strataUpdate,X,SY,BAG,FAN,SHOP,MACH,TW} from './scenes/descent.js';
 import {leafTexture} from './paper.js';
 import {SERIES} from './data.js';
+import {Tiger,Ride} from './tiger.js';
+import {Cover} from './scenes/cover.js';
+import {foilNormal} from './foil.js';
 import {track,clamp,seg,lerp,smoother,smooth} from './util.js';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const url=n=>(window.__A&&window.__A[n])||`assets/${n}.webp`;
+const url=n=>(window.__A&&window.__A[n])||(TIGER?`../assets/${n}.webp`:`assets/${n}.webp`);
 
 /* ---------- 文字 ---------- */
 $$('.ch').forEach(e=>{const t=e.textContent;e.setAttribute('aria-label',t);e.innerHTML=[...t].map((c,i)=>`<i aria-hidden="true" style="--i:${i}">${c}</i>`).join('')});
@@ -51,22 +54,25 @@ const B={
   open:track([[.08,0],[.22,-.5],[.27,-.5],[.42,.42],[.64,.1],[.8,.16],[6.66,.16],[6.74,.5],[6.79,-.3],[6.85,0],[8,0]])
 };
 
+if(TIGER)B.s=track([[0,1],[.12,1],[.6,.84],[1,.78],[1.8,.68],[2.06,.58],[2.95,.58],[3.08,.52],[3.96,.52],[4.12,.4],[4.93,.4],[5.08,.3],[5.9,.3],[6.08,.5],[6.4,.5],[6.58,.84],[6.74,.8],[6.92,.17],[8,.17]]);
+let tiger,cover;
 let renderer,scene,camera,sun,hemi,bf,forest,origins,sieve,fan,finale,cur=0,tt=0,phase=0,last=0,dbg=null;
 const ptr={x:0,y:0,tx:0,ty:0},ray=new THREE.Raycaster();let hover=-1,q=0,PR=1;
-const BG=[[0,'#f8ae3c'],[1.3,'#f8c43c'],[1.9,'#f2b92c'],[2.9,'#1c4fa3'],[3.1,'#f7cf33'],[3.98,'#f7cf33'],[4.1,'#123d2f'],[4.95,'#123d2f'],[5.08,'#d2a66b'],[5.92,'#d2a66b'],[6.07,'#1a120d'],[6.45,'#1a120d'],[6.6,'#fff0d2'],[8,'#fff0d2']].map(([t,c])=>[t,new THREE.Color(c)]);
+const BG=(TIGER?[[0,'#eef0f1'],[1.3,'#eef0f1'],[1.9,'#e6e9ea'],[2.9,'#1c3a9e'],[3.1,'#f7941d'],[3.98,'#f7941d'],[4.1,'#1c3a9e'],[4.95,'#1c3a9e'],[5.08,'#e4e8ee'],[5.92,'#e4e8ee'],[6.07,'#10246d'],[6.45,'#10246d'],[6.6,'#e4e8ee'],[8,'#e4e8ee']]:[[0,'#f8ae3c'],[1.3,'#f8c43c'],[1.9,'#f2b92c'],[2.9,'#1c4fa3'],[3.1,'#f7cf33'],[3.98,'#f7cf33'],[4.1,'#123d2f'],[4.95,'#123d2f'],[5.08,'#d2a66b'],[5.92,'#d2a66b'],[6.07,'#1a120d'],[6.45,'#1a120d'],[6.6,'#fff0d2'],[8,'#fff0d2']]).map(([t,c])=>[t,new THREE.Color(c)]);
 
 async function init(){
   try{renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'})}catch(e){document.body.classList.add('flat','ready');return}
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   scene=new THREE.Scene();scene.background=new THREE.Color('#f8ae3c');camera=new THREE.PerspectiveCamera(35,1,.1,90);
-  sun=new THREE.DirectionalLight('#fff6e8',2.75);sun.castShadow=true;const c=sun.shadow.camera;c.left=-13;c.right=13;c.top=12;c.bottom=-12;c.near=1;c.far=48;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=4;sun.shadow.intensity=.66;
-  scene.add(sun,sun.target,hemi=new THREE.HemisphereLight('#ffffff','#f6d9c2',1.4));
+  sun=new THREE.DirectionalLight(TIGER?'#fffefa':'#fff6e8',2.75);sun.castShadow=true;const c=sun.shadow.camera;c.left=-13;c.right=13;c.top=12;c.bottom=-12;c.near=1;c.far=48;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=4;sun.shadow.intensity=.66;
+  scene.add(sun,sun.target,hemi=new THREE.HemisphereLight('#ffffff',TIGER?'#e3e7ef':'#f6d9c2',TIGER?1.7:1.4));
   // 圖片偶發斷線：隔一下再試，最多三次
   const L=new THREE.TextureLoader(),tex={},wait=ms=>new Promise(r=>setTimeout(r,ms)),retry=(f,n=3)=>f().catch(e=>n>1?wait(500*(4-n)).then(()=>retry(f,n-1)):Promise.reject(e));
   await Promise.all([...['ethiopia','sidama','kenya','colombia','costarica','machine'].map(n=>retry(()=>L.loadAsync(url(n))).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;tex[n]=t})),document.fonts.load('900 40px "PA Serif"','勁香團十九'),document.fonts.load('700 30px "PA Sans"','恆溫')]);
+  if(TIGER){const n=foilNormal.value=await retry(()=>L.loadAsync('foil.webp'));n.wrapS=n.wrapT=THREE.RepeatWrapping;n.anisotropy=8;renderer.initTexture(n)}
   const leafMat=new THREE.MeshLambertMaterial({map:leafTexture(),side:THREE.DoubleSide}),cherryMat=[new THREE.MeshLambertMaterial({vertexColors:true}),new THREE.MeshLambertMaterial({vertexColors:true})];
-  bf=new Butterfly();forest=new Forest(leafMat,cherryMat);origins=new Origins(tex,leafMat,cherryMat);sieve=new Sieve();fan=new Fan();finale=new Finale(tex);
-  const w=new THREE.Group();strata(w);scene.add(bf.group,forest.group,origins.group,sieve.group,fan.group,finale.group,w);init.wall=w;
+  bf=TIGER?new Ride():new Butterfly();forest=new Forest(leafMat,cherryMat);origins=new Origins(tex,leafMat,cherryMat);sieve=new Sieve();fan=new Fan();finale=new Finale(tex);
+  const w=new THREE.Group();strata(w);if(TIGER)scene.add((tiger=new Tiger()).group,(cover=new Cover()).group);scene.add(bf.group,forest.group,origins.group,sieve.group,fan.group,finale.group,w);init.wall=w;
   resize();const h=new URLSearchParams(location.search).get('t');if(h!==null)scrollTo(0,toY(+h));
   cur=toT(scrollY);
   // 先把所有材質編譯好，捲動時才不會頓
@@ -118,11 +124,31 @@ function draw(T,t,dt){
   g.scale.setScalar(s);const idle=1-smooth(seg(T,.1,.3));
   g.rotation.set(B.tilt(T)+Math.sin(t*.8)*.07*idle,Math.sin(t*.55)*.32*idle+(fly?Math.cos(T*9)*.3:0)+ptr.x*.25*(T<.9?1:.3)+land*Math.sin(t)*.4,B.roll(T)+Math.sin(t*.7)*.04+(fly?-Math.cos(T*9)*.32:0)+.18*idle);
   bf.set(B.u(T));const a=B.amp(T);bf.pose(B.open(T)+a*(.5+.5*Math.sin(phase)),a*.4*Math.cos(phase)+.1*Math.min(1,bf.u*2));
+  if(TIGER)ride(T,t,s,g);
   strataUpdate(init.wall,T,portrait);forest.update(T,t,camera,portrait);origins.update(T,t,portrait);sieve.update(T,t);finale.update(T,t,portrait);
   init.wall.visible=T>2.7;
   if(T>4&&T<5&&!portrait){ray.setFromCamera(ptr.n||v2,camera);const h=ray.intersectObjects(fan.cards.filter(c=>c.visible),true)[0];hover=h?(h.object.userData.i??h.object.parent.userData.i):-1;document.documentElement.style.cursor=hover>=0?'pointer':''}else if(hover>=0){hover=-1;document.documentElement.style.cursor=''}
   fan.update(T,t,portrait,hover);
   renderer.render(scene,camera);
+}
+/* 虎袋版：老虎先坐在藍桌上喝咖啡看豆子；豆子躺平，牠跳上去，一路飛到台中。最後豆子落在台中，老虎坐到台灣旁邊 */
+const sv=new THREE.Vector3(),sq=new THREE.Quaternion(),off=new THREE.Vector3(),eu=new THREE.Euler();
+// 老虎加豆子比蝴蝶高：各幕往下讓開選單與國名（PY 為直式）
+const PY=track([[1.86,0],[2.03,-.55],[2.9,-.55],[3.03,0],[5.95,0],[6.08,-.5],[6.42,-.5],[6.56,0]]);
+const DX=track([[1.86,0],[2.03,.5],[2.9,.5],[3.03,0],[5.95,0],[6.08,-.7],[6.42,-.7],[6.56,0]]),DY=track([[1.86,0],[2.03,-1.05],[2.9,-1.05],[3.05,-.7],[3.96,-.45],[4.1,0],[4.95,0],[5.08,-.3],[5.9,-.3],[6.08,-.8],[6.42,-.8],[6.56,0]]);
+function ride(T,t,s,g){
+  cover.update(T,t,portrait);const h=tiger.group,lie=smoother(seg(T,.16,.46)),e=smoother(seg(T,.3,.6)),end=smoother(seg(T,6.7,6.86)),up=smoother(seg(T,6.76,6.92)),a=B.amp(T);
+  // 飛行姿態比蝴蝶平穩，像坐在小船上
+  const on=smoother(seg(T,.3,.7));g.rotation.set(lerp(g.rotation.x,g.rotation.x*.18+.16,on),g.rotation.y*lerp(1,.8,on),g.rotation.z*lerp(1,.4,on)*(1-up)+.35*up);
+  const L=lie*(1-up),rock=Math.sin(phase*.42)*(.1+.22*a);
+  bf.inner.rotation.set(0,L*rock,L*Math.PI/2);bf.inner.position.y=-.92*L+Math.abs(Math.sin(phase*.42))*.05*a*L;
+  if(!portrait){g.position.x+=DX(T);g.position.y+=DY(T)}else g.position.y+=PY(T);
+  const hop=x=>Math.sin(x*Math.PI);
+  off.set(-.04,.9+Math.abs(Math.sin(phase*.42+.5))*.07*a,-.02).multiplyScalar(s).applyQuaternion(g.quaternion).add(g.position);
+  sv.set(...(portrait?[-1.4,-2.02,.5]:[-3.55,-1.2,.5]));h.position.lerpVectors(sv,off,e);h.position.y+=hop(e)*1.15;h.position.z+=hop(e)*.8;
+  h.quaternion.copy(sq.setFromEuler(eu.set(0,.12,-hop(e)*.35))).slerp(g.quaternion,e);h.scale.setScalar(lerp(portrait?1:1.42,s*.98,e));
+  if(end>0){sv.set(X+(portrait?1.3:2),TW-(portrait?1.5:1.62),Z+.9);h.position.lerp(sv,end);h.position.y+=hop(end)*.6;h.quaternion.slerp(sq.setFromEuler(eu.set(0,-.12,0)),end);h.scale.setScalar(lerp(.84*.98,portrait?.72:1.12,end))}
+  const f=T<.9?1-e:0;tiger.update(t,clamp(ptr.x*.7+f*.55-end*.75+(1-f)*(1-end)*Math.sin(t*.6)*.3,-1,1),clamp(ptr.y*.6+f*.35+end*.3,-1,1));
 }
 const v2=new THREE.Vector2(9,9);
 let act=-1,sc=-1;
@@ -138,6 +164,6 @@ addEventListener('resize',()=>{const T=cur;resize();if(!lenis)return;lenis.resiz
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;ptr.tx=e.clientX/vw*2-1;ptr.ty=-(e.clientY/vh*2-1);(ptr.n||=new THREE.Vector2()).set(ptr.tx,ptr.ty)},{passive:true});
 addEventListener('click',e=>{if(portrait||cur<4||cur>5||hover<0||e.target.closest('a,button'))return;if(hover===fan.active)pick.click();else go(4.16+.76*hover/(SERIES.length-1),{duration:.9})});
 list.forEach((a,i)=>a.addEventListener('mouseenter',()=>{hover=i}));
-window.__pa={go,dbg:()=>({renderer,sun,setQ,ql,forest,finale,bf,BG,wall:init.wall}),set:T=>{dbg=T;if(T!=null)cur=T},get T(){return cur},info:()=>({T:cur,q,PR,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),
+window.__pa={go,dbg:()=>({tiger,cover,renderer,sun,setQ,ql,forest,finale,bf,BG,wall:init.wall}),set:T=>{dbg=T;if(T!=null)cur=T},get T(){return cur},info:()=>({T:cur,q,PR,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),
   shot(T,t=2){dbg=T;cur=T;tt=t;ui(T);draw(T,t,.016);renderer.render(scene,camera)}};
 init();
