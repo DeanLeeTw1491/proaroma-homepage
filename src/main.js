@@ -12,7 +12,8 @@ import {foilNormal} from './foil.js';
 import {track,clamp,seg,lerp,smoother,smooth} from './util.js';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 系統開了「減少動態效果」：紅米版逐幕切換；虎袋版仍跟著手指連續走，只拿掉鏡頭搖晃與慣性，點選單改成淡出淡入
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,still=!TIGER&&calm;
 const url=n=>(window.__A&&window.__A[n])||(TIGER?`../assets/${n}.webp`:`assets/${n}.webp`);
 
 /* ---------- 文字 ---------- */
@@ -29,8 +30,9 @@ function setTops(){tops=secs.map(s=>s.offsetTop);tops.push(document.documentElem
 function measure(){const same=touch&&vw===innerWidth,h0=vh,c0=ch;vh=innerHeight;vw=innerWidth;ch=vh;if(touch){vh=Math.min(vh,probe('svh'),same?h0:1e5);ch=Math.max(innerHeight,probe('lvh'),same?c0:0);$('#gl').style.height=ch+'px'}portrait=vw/vh<1;sat=portrait?Math.max(0,parseFloat(getComputedStyle($('header')).paddingTop)-8):0;setTops();railMax=Math.max(0,rail.scrollWidth-vw+rail.offsetLeft*2)}
 function toT(y){for(let i=secs.length-1;i>=0;i--)if(y>=tops[i])return i+clamp((y-tops[i])/(tops[i+1]-tops[i]));return 0}
 const toY=T=>{const i=Math.min(6,Math.floor(T));return tops[i]+(T-i)*(tops[i+1]-tops[i])};
-let lenis;if(!still)lenis=new Lenis({lerp:.095,wheelMultiplier:.95,touchMultiplier:1.2});
-const go=(T,o={})=>lenis?lenis.scrollTo(toY(T),{duration:clamp(Math.abs(T-cur)*1.1,1.2,3.4),easing:smoother,...o}):scrollTo(0,toY(T));
+let lenis;if(!calm)lenis=new Lenis({lerp:.095,wheelMultiplier:.95,touchMultiplier:1.2});
+const go=(T,o={})=>lenis?lenis.scrollTo(toY(T),{duration:clamp(Math.abs(T-cur)*1.1,1.2,3.4),easing:smoother,...o}):TIGER?cut(T):scrollTo(0,toY(T));
+const cut=T=>{const s=$('#gl').style;s.transition='opacity .18s';s.opacity=0;setTimeout(()=>{scrollTo(0,toY(T));cur=T;s.opacity=1},190)};
 $$('[data-t]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(+a.dataset.t)}));
 $('.skip').addEventListener('click',e=>{e.preventDefault();go(5.15);cardsEl[0].firstElementChild.focus({preventScroll:true})});
 cardsEl.forEach((l,i)=>l.firstElementChild.addEventListener('focus',e=>{if(e.target.matches(':focus-visible'))go(5.12+.74*i/(cardsEl.length-1))}));
@@ -114,7 +116,7 @@ let tick=false;
 function draw(T,t,dt){
   ptr.x+=(ptr.tx-ptr.x)*Math.min(1,dt*4);ptr.y+=(ptr.ty-ptr.y)*Math.min(1,dt*4);
   const x=cx(T),y=cy(T),z=cz(T),d=dip(T),k=portrait?0:1;
-  const wob=smooth(seg(T,1,1.2))*(1-smooth(seg(T,1.75,1.95)));
+  const wob=smooth(seg(T,1,1.2))*(1-smooth(seg(T,1.75,1.95)))*(TIGER&&calm?0:1);
   camera.position.set(x+ptr.x*.42*k+Math.sin(T*8)*.5*wob,y+ptr.y*.26*k+Math.cos(T*6.5)*.3*wob,z);
   camera.lookAt(x+ptr.x*.1*k,y+d,z-11.4);camera.rotateZ(Math.sin(T*7)*.07*wob);
   if(touch){const m=renderer.shadowMap;m.autoUpdate=false;m.needsUpdate=(tick=!tick)||dbg!==null}
@@ -170,7 +172,7 @@ function ui(T){
     cardsEl.forEach((c,j)=>{const m=c.offsetLeft+c.offsetWidth/2+xx+rail.offsetLeft,n=clamp((m-vw/2)/vw,-1.2,1.2);c.style.transform=still?'':`translate3d(0,${(enter*(260+j*70)+Math.abs(n)*18).toFixed(1)}px,${(-Math.abs(n)*190).toFixed(1)}px) rotateY(${(-n*34).toFixed(2)}deg) rotateZ(${(n*2.4+enter*(j%2?9:-9)).toFixed(2)}deg)`})}
 }
 const smoothRail=t=>t;
-addEventListener('resize',()=>{const T=cur;if(touch&&innerWidth===vw&&innerHeight<=ch&&innerHeight>ch*.72){const h=tops[1];setTops();if(tops[1]===h)return}else resize();if(!lenis)return;lenis.resize();if(Math.abs(toT(scrollY)-T)>.05)lenis.scrollTo(toY(T),{immediate:true})});
+addEventListener('resize',()=>{const T=cur;if(touch&&innerWidth===vw&&innerHeight<=ch&&innerHeight>ch*.72){const h=tops[1];setTops();if(tops[1]===h)return}else resize();if(!lenis){if(TIGER&&Math.abs(toT(scrollY)-T)>.05)scrollTo(0,toY(T));return}lenis.resize();if(Math.abs(toT(scrollY)-T)>.05)lenis.scrollTo(toY(T),{immediate:true})});
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;ptr.tx=e.clientX/vw*2-1;ptr.ty=-(e.clientY/vh*2-1);(ptr.n||=new THREE.Vector2()).set(ptr.tx,ptr.ty)},{passive:true});
 addEventListener('click',e=>{if(portrait||cur<4||cur>5||hover<0||e.target.closest('a,button'))return;if(hover===fan.active)pick.click();else go(4.16+.76*hover/(SERIES.length-1),{duration:.9})});
 list.forEach((a,i)=>a.addEventListener('mouseenter',()=>{hover=i}));
