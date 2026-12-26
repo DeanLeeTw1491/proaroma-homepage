@@ -4,6 +4,7 @@ import {rng} from './util.js';
 import {foilMat} from './foil.js';
 
 let grain,bump;
+export const lite=TIGER&&matchMedia('(pointer:coarse)').matches; // 虎袋版在手機、平板上用較省的材質
 function makeTextures(){
   const n=512,r=rng(4),mk=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
   const a=mk(),g=a.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,n,n);
@@ -15,11 +16,11 @@ function makeTextures(){
   bump=new THREE.CanvasTexture(a);
   const b=mk(),h=b.getContext('2d');h.fillStyle='#fff';h.fillRect(0,0,n,n);h.globalAlpha=.07;h.drawImage(a,0,0);
   grain=new THREE.CanvasTexture(b);grain.colorSpace=THREE.SRGBColorSpace;
-  for(const t of[grain,bump]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4}
+  for(const t of[grain,bump]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=lite?1:4}
 }
 export function paperMat(color,o={}){
   if(!grain)makeTextures();
-  return new THREE.MeshLambertMaterial({color,map:grain,bumpMap:bump,bumpScale:o.bump??.9,...(o.side?{side:o.side}:{})});
+  return new THREE.MeshLambertMaterial({color,map:grain,...(lite?{}:{bumpMap:bump,bumpScale:o.bump??.9}),...(o.side?{side:o.side}:{})});
 }
 export function edgeMat(color,k=.32){return new THREE.MeshLambertMaterial({color:new THREE.Color(color).lerp(new THREE.Color('#fff'),k)})}
 export const pair=(c,k)=>[paperMat(c),edgeMat(c,k)];

@@ -74,7 +74,7 @@ async function init(){
   // 圖片偶發斷線：隔一下再試，最多三次
   const L=new THREE.TextureLoader(),tex={},wait=ms=>new Promise(r=>setTimeout(r,ms)),retry=(f,n=3)=>f().catch(e=>n>1?wait(500*(4-n)).then(()=>retry(f,n-1)):Promise.reject(e));
   await Promise.all([...['ethiopia','sidama','kenya','colombia','costarica','machine'].map(n=>retry(()=>L.loadAsync(url(n))).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;tex[n]=t})),document.fonts.load('900 40px "PA Serif"','勁香團十九'),document.fonts.load('700 30px "PA Sans"','恆溫')]);
-  if(TIGER){const n=foilNormal.value=await retry(()=>L.loadAsync('foil.webp'));n.wrapS=n.wrapT=THREE.RepeatWrapping;n.anisotropy=8;renderer.initTexture(n)}
+  if(TIGER){const n=foilNormal.value=await retry(()=>L.loadAsync('foil.webp'));n.wrapS=n.wrapT=THREE.RepeatWrapping;n.anisotropy=touch?2:8;renderer.initTexture(n)}
   const leafMat=new THREE.MeshLambertMaterial({map:leafTexture(),side:THREE.DoubleSide}),cherryMat=[new THREE.MeshLambertMaterial({vertexColors:true}),new THREE.MeshLambertMaterial({vertexColors:true})];
   bf=TIGER?new Ride():new Butterfly();forest=new Forest(leafMat,cherryMat);origins=new Origins(tex,leafMat,cherryMat);sieve=new Sieve();fan=new Fan();finale=new Finale(tex);
   const w=new THREE.Group();strata(w);if(TIGER)scene.add((lady=new Person('lady')).group,(boss=new Person('boss')).group,(cover=new Cover()).group);scene.add(bf.group,forest.group,origins.group,sieve.group,fan.group,finale.group,w);init.wall=w;
@@ -83,11 +83,11 @@ async function init(){
   // 先把所有材質編譯好，捲動時才不會頓
   Object.values(tex).forEach(x=>renderer.initTexture(x));
   [forest,origins,sieve,fan,finale].forEach(s=>s.group.visible=true);bf.set(1);renderer.compile(scene,camera);
-  if(TIGER){const T0=cur;for(const T of [.5,.9,1.2,1.6,2.1,2.35,2.6,2.85,3.14,3.36,3.56,3.73,3.92,4.5,5.3,6.2,6.6,6.9]){cur=T;draw(T,0,0);await new Promise(r=>setTimeout(r))}cur=T0}
+  if(TIGER){const T0=cur,S=renderer.shadowMap,t0=performance.now();let n=0;warm=true;renderer.setViewport(0,0,24,48);S.autoUpdate=false;for(const T of [.5,.9,1.2,1.6,2.1,2.35,2.6,2.85,3.14,3.36,3.56,3.73,3.92,4.5,5.3,6.2,6.6,6.9]){if(performance.now()-t0>(touch?1800:4000))break;cur=T;S.needsUpdate=n++%6===0;draw(T,0,0);await new Promise(r=>setTimeout(r))}cur=T0;warm=false;S.autoUpdate=true;S.needsUpdate=true;resize()}
   requestAnimationFrame(t=>{last=t;frame(t);document.body.classList.add('ready')});
 }
 function resize(){
-  measure();q=renderer?q:0;PR=Math.min(devicePixelRatio||1,1.75)*[1,.78,.6][q];
+  measure();q=renderer?q:0;PR=touch?Math.min(devicePixelRatio||1,[1.6,1.15,.8][q]):Math.min(devicePixelRatio||1,1.75)*[1,.78,.6][q];
   renderer.setPixelRatio(PR);renderer.setSize(vw,TIGER?ch:vh,false);const s=q||vw<700?1024:1536;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}
   camera.aspect=vw/vh;const base=THREE.MathUtils.degToRad(35),hf=THREE.MathUtils.degToRad(31);
   camera.fov=THREE.MathUtils.radToDeg(Math.max(base,2*Math.atan(Math.tan(hf/2)/(portrait?Math.min(camera.aspect,vh<720?.425:.46):camera.aspect))));camera.updateProjectionMatrix();
@@ -104,22 +104,23 @@ function frame(now){
 const ql={sum:0,n:0,skip:1,st:0,ref:0};
 function setQ(n){if(q!==n){q=n;resize()}ql.skip=1}
 function quality(dt){
-  if(document.hidden||dt>.6||dbg!==null)return;
-  ql.sum+=dt;if(++ql.n<45)return;const avg=ql.sum/ql.n;ql.sum=ql.n=0;
+  if(document.hidden||(dt>.6&&!touch)||dbg!==null)return;
+  ql.sum+=Math.min(dt,.6);if(++ql.n<45&&!(touch&&ql.n>=4&&ql.sum>.7))return; // 手機很慢時不等 45 格，0.7 秒就反應
+  const avg=ql.sum/ql.n;ql.sum=ql.n=0;
   if(ql.skip){ql.skip=0;return}
   if(ql.st===0){if(avg>.0215){ql.ref=avg;ql.st=1;setQ(2)}}
   else if(ql.st===1){if(avg>ql.ref*.88){ql.st=9;setQ(0)}else{ql.st=2;setQ(1)}}
   else if(ql.st===2&&avg>.0215){ql.st=9;setQ(2)}
 }
 const v3=new THREE.Vector3(),v4=new THREE.Vector3(),col=new THREE.Color();
-let tick=false;
+let tick=0,warm=false;
 function draw(T,t,dt){
   ptr.x+=(ptr.tx-ptr.x)*Math.min(1,dt*4);ptr.y+=(ptr.ty-ptr.y)*Math.min(1,dt*4);
   const x=cx(T),y=cy(T),z=cz(T),d=dip(T),k=portrait?0:1;
   const wob=smooth(seg(T,1,1.2))*(1-smooth(seg(T,1.75,1.95)))*(TIGER&&calm?0:1);
   camera.position.set(x+ptr.x*.42*k+Math.sin(T*8)*.5*wob,y+ptr.y*.26*k+Math.cos(T*6.5)*.3*wob,z);
   camera.lookAt(x+ptr.x*.1*k,y+d,z-11.4);camera.rotateZ(Math.sin(T*7)*.07*wob);
-  if(touch){const m=renderer.shadowMap;m.autoUpdate=false;m.needsUpdate=(tick=!tick)||dbg!==null}
+  if(touch&&!warm){const m=renderer.shadowMap;m.autoUpdate=false;m.needsUpdate=(tick=(tick+1)%(q===2?3:2))===0||dbg!==null}
   camera.setViewOffset(vw,vh,portrait?0:-ox(T)*vw,portrait?oy(T)*vh-sat*.6:0,vw,TIGER?ch:vh);
   let i=0;while(i<BG.length-2&&T>BG[i+1][0])i++;scene.background.copy(BG[i][1]).lerp(BG[i+1][1],seg(T,BG[i][0],BG[i+1][0]));
   const f=v3.set(x,y+d*.6,z-10.5);sun.target.position.copy(f);sun.position.set(f.x-5.2,f.y+8.4,f.z+18);
