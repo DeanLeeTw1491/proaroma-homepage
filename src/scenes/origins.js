@@ -10,9 +10,9 @@ import {rng,seg,outBack,outCubic,lerp,smoother} from '../util.js';
 const HAIR=[138,513];
 export const STEP=17,Z=-56;
 const P=[
-  {k:'ethiopia',name:'ETHIOPIA',panels:['#2f9d92','#f2b92c','#e0697a'],ramp:['#7c2b4a','#b9405a','#dd6a6c','#f0957a','#f8bd8c','#fbdca8','#fff3d6'],letter:'#6f0a78',who:[['ethiopia',4.5,.35,-3.55,.4],['sidama',3.5,3.55,-3.2,-1.1]]},
-  {k:'kenya',name:'KENYA',panels:['#b3201f','#ee5d38','#1b1416'],ramp:['#5d0f1b','#8d1a22','#c9341f','#ee6a2c','#f79b3a','#fbc65a','#ffe9a6'],letter:'#fff3dc',who:[['kenya',5,.9,-3.6,.4]]},
-  {k:'colombia',name:'COLOMBIA',panels:['#f39a2b','#fff0d6','#e02f7c'],ramp:['#17357e','#2450a8','#3b77c9','#f1c22e','#f6d65a','#fbe79a','#fff6d6'],letter:'#1d3f94',who:[['colombia',4.35,1.1,-3.5,.4]]},
+  {k:'ethiopia',name:'ETHIOPIA',panels:['#2f9d92','#f2b92c','#e0697a'],ramp:['#7a2a26','#b8403a','#dd6a6c','#f0957a','#f8bd8c','#fbdca8','#fff3d6'],letter:'#b3201f',who:[['ethiopia',4.5,.35,-3.55,.4],['sidama',3.5,3.55,-3.2,-1.1]]},
+  {k:'kenya',name:'KENYA',panels:['#b3201f','#ee5d38','#1a1512'],ramp:['#5d0f1b','#8d1a22','#c9341f','#ee6a2c','#f79b3a','#fbc65a','#ffe9a6'],letter:'#fff3dc',who:[['kenya',5,.9,-3.6,.4]]},
+  {k:'colombia',name:'COLOMBIA',panels:['#f39a2b','#fff0d6','#e5463a'],ramp:['#17357e','#2450a8','#3b77c9','#f1c22e','#f6d65a','#fbe79a','#fff6d6'],letter:'#1d3f94',who:[['colombia',4.35,1.1,-3.5,.4]]},
   {k:'costarica',name:'COSTA RICA',panels:['#f2a02f','#1f8a60','#1c4fa3'],ramp:['#0e4636','#1d6a4b','#358a58','#6aab5c','#a7c86a','#e4e6a0'],letter:'#fff3dc',who:[['costarica',5,.75,-3.6,.4]]}];
 
 export class Origins{

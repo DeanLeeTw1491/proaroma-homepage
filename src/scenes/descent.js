@@ -5,6 +5,7 @@ import LOGO from '../logo.json';
 import CUT from '../cutouts.json';
 import {SERIES} from '../data.js';
 import {sheet,toShapes,instanced,beanGeo,paperMat,edgeMat,extrude,roundRect,pair} from '../paper.js';
+import {EcoBag} from '../bag.js';
 import {STEP,Z} from './origins.js';
 import {rng,seg,outBack,outCubic,lerp,clamp,smoother,smooth} from '../util.js';
 
@@ -13,7 +14,7 @@ export const X=STEP*3,SY=[-17,-26,-35,-44],BAG=-54,FAN=-74,SHOP=-92,MACH=-108,TW
 export function strata(group){ // 牆面：像地層一樣一張蓋一張
   const wall=(top,bot,c,z,a=.5,f=.55,ph=0)=>{const s=new THREE.Shape(),x0=X-22,x1=X+22;s.moveTo(x0,bot);for(let x=x0;x<=x1;x+=.35)s.lineTo(x,top+a*Math.sin(x*f+ph)+a*.4*Math.sin(x*f*2.7+ph));s.lineTo(x1,bot);const m=sheet([s],c,.09,{uv:.22,edge:.4});m.position.z=z;g.add(m);return m};let g;const lay=group.userData.lay=[];
   let z=Z-5.4;const st=(top,bot,cs,ph)=>{group.add(g=new THREE.Group());lay.push(g);cs.forEach((c,i)=>wall(top-i*.85,bot,c,z+=.1,.42,.5+i*.07,ph+i*1.7))};
-  st(-6,-76,['#8b5a2c','#e58a2b','#f7cf33'],0);st(-61.5,-94,['#e2338a','#8e1c86','#36104b'],2);st(-81.5,-110,['#6f0a78','#e5533c','#d2a66b'],4);st(-98,-130,['#8d1a22','#4b1026','#1c1218'],1);st(-114.5,-140,['#f38a34','#dc3f22','#b3151b'],3);
+  st(-6,-76,['#8b5a2c','#e58a2b','#f7cf33'],0);st(-61.5,-94,['#e5533c','#1f7a55','#123d2f'],2);st(-81.5,-110,['#bf161c','#e5733c','#d2a66b'],4);st(-98,-130,['#8d2a1a','#4a2012','#1a120d'],1);st(-114.5,-140,['#e5533c','#fbc54a','#fff0d2'],3);
 }
 // 直式畫面看得比較高：下一層紙先往下讓，轉場時才升上來
 export function strataUpdate(group,T,portrait){[[8,3.95,4.1],[4.5,4.92,5.07],[6,5.9,6.07],[9,6.42,6.6]].forEach(([s,a,b],i)=>group.userData.lay[i+1].position.y=portrait?-s*(1-smooth(seg(T,a,b))):0)}
@@ -28,7 +29,7 @@ export function badge(g,cx,cy,r,bg='#c4161c',fg='#fff3dc',zh=true){
 export class Sieve{
   constructor(){
     const G=this.group=new THREE.Group();G.position.set(X,0,Z);const r=rng(77);
-    const cols=['#6f0a78','#e2231a','#16806f','#d8571f'],hs=[.36,.29,.22,.165];this.sv=[];
+    const cols=['#1c4fa3','#e2231a','#16806f','#d8571f'],hs=[.36,.29,.22,.165];this.sv=[];
     // 牆上的衣索比亞幾何紋
     const pat=new THREE.Group();for(let j=0;j<9;j++)for(let i=-6;i<=6;i++){if((i+j)%2)continue;const s=1.05,d=new THREE.Shape([[0,s],[s*.8,0],[0,-s],[-s*.8,0]].map(v=>new THREE.Vector2(...v)));d.holes.push(new THREE.Path([[0,s*.62],[s*.5,0],[0,-s*.62],[-s*.5,0]].map(v=>new THREE.Vector2(...v))));const e=new THREE.Shape([[0,s*.34],[s*.27,0],[0,-s*.34],[-s*.27,0]].map(v=>new THREE.Vector2(...v)));const m=sheet([d,e],(j%3===0)?'#f2a52c':'#f9dc58',.06);m.position.set(i*1.75,-13-j*5.4,-4.95);pat.add(m)}G.add(pat);
     SY.forEach((y,k)=>{
@@ -41,22 +42,19 @@ export class Sieve{
     const n=this.n=320;this.b=[];for(let i=0;i<n;i++){const q=r(),fate=q<.1?0:q<.2?1:q<.3?2:q<.38?3:4,a=r()*6.28,pts=[];for(let k=0;k<6;k++){const R=Math.sqrt(r())*1.95,A=r()*6.28;pts.push([Math.cos(A)*R,Math.sin(A)*R])}this.b.push({fate,ph:i/n+r()*.004,a,pts,r1:r()*6,r2:r()*6,s:fate===1?.12:.225+r()*.03})}
     this.beans=instanced(beanGeo(12,8),new THREE.MeshLambertMaterial({color:'#fff'}),n);
     const good=['#8fa56c','#a7ba7d','#bccb91','#7c9560'],bad=['#4a2517','#6d8a3f','#e9dcb4','#c9703a'];this.b.forEach((b,i)=>this.beans.setColorAt(i,new THREE.Color(b.fate<4?bad[b.fate]:good[i%4])));G.add(this.beans);this.o=new THREE.Object3D();
-    // 生豆袋
-    const lab=logoCanvas(768,960,g=>{g.fillStyle='#d3a56a';g.fillRect(0,0,768,960);g.fillStyle='#6f0a78';for(let i=0;i<12;i++){g.beginPath();g.moveTo(i*64,960);g.lineTo(i*64+32,890);g.lineTo(i*64+64,960);g.fill();g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64+32,70);g.lineTo(i*64+64,0);g.fill()}badge(g,384,400,215);g.fillStyle='#4a0b52';g.textAlign='center';g.font='900 58px "PA Serif"';g.fillText('精品咖啡生豆',384,740);g.font='700 34px "PA Sans"';g.fillText('恆溫恆倉保存',384,806)});
-    this.bags=[];const mkBag=(x,z,s)=>{const b=new THREE.Group(),W=3.2,H=4;const F=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshLambertMaterial({map:lab}));F.position.set(0,H/2,.78);F.castShadow=F.receiveShadow=true;
-      const bk=sheet([roundRect(W,H+.5,.02,-W/2,0)],'#b98a50',.05);bk.position.z=-.78;const sd=x_=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1.56,H),[paperMat('#a8783f',{side:THREE.DoubleSide})][0]);m.rotation.y=Math.PI/2;m.position.set(x_,H/2,0);m.castShadow=m.receiveShadow=true;return m};
-      b.add(F,bk,sd(-W/2),sd(W/2));b.position.set(x,BAG-2.6,z);b.scale.setScalar(s);G.add(b);this.bags.push(b);return b};
-    mkBag(0,0,1);[[-3.7,-1.7,.88],[-7,-2.4,.82],[3.5,-2.2,.7]].forEach(v=>mkBag(...v));
-    const sh=sheet([roundRect(40,.5,.05,-20,-.5)],'#6f0a78',4.6,{edge:.12});sh.position.set(0,BAG-2.6,-3.4);G.add(sh);
+    // 生豆袋：老闆用的 ecotact 透明袋
+    this.bags=[[0,0,1,0],[-3.75,-1.7,.88,.1],[-7,-2.4,.82,.14],[3.55,-2.2,.74,-.12]].map(([x,z,s,ry])=>{const e=new EcoBag(),b=e.group;b.position.set(x,BAG-2.6,z);b.scale.setScalar(s);b.rotation.y=ry;b.userData.bag=e;G.add(b);return b});
+    const sh=sheet([roundRect(40,.5,.05,-20,-.5)],'#c07a2c',4.6,{edge:.12});sh.position.set(0,BAG-2.6,-3.4);G.add(sh);
   }
   update(T,t){
     this.group.visible=T>2.93&&T<4.14;if(!this.group.visible)return;const o=this.o;
     this.sv.forEach((g,k)=>{g.rotation.y=Math.sin(t*2.6+k)*.05;g.position.x=Math.sin(t*5.2+k*2)*.07;g.rotation.z=Math.sin(t*2.6+k)*.012});
-    const FALL=.95,REST=.85,U=FALL+REST,TOT=U*4+FALL+.25,Y=[SY[0]+9,...SY,BAG+.4];
+    const top=this.bags[0].userData.bag.level(lerp(.2,1,smoother(seg(T,3.79,3.935)))); // 豆子一路落下，袋子跟著裝滿
+    const FALL=.95,REST=.85,U=FALL+REST,TOT=U*4+FALL+.25,Y=[SY[0]+9,...SY,BAG-2.6+top];
     this.b.forEach((b,i)=>{let q=((b.ph+t/TOT)%1)*TOT,k=Math.min(4,Math.floor(q/U)),l=q-k*U,s=b.s,x,y,z,sp;
       const p=b.pts[k],p1=b.pts[k+1]||p;
       if(k>b.fate){s=0;x=y=z=0;sp=0}
-      else if(l<FALL||k===4){const v=clamp(l/FALL),e=v*v*.75+v*.25,m=k===4?.42:1;x=lerp(p[0]*(k?1:.35),p[0]*m,v);z=lerp(p[1]*(k?1:.35),p[1]*(k===4?.2:1),v);y=lerp(Y[k]-(k?.35:0),Y[k+1]+(k===4?-1.2:.2),e);sp=l*5;if(k===4&&v>=1)s=0}
+      else if(l<FALL||k===4){const v=clamp(l/FALL),e=v*v*.75+v*.25,m=k===4?.42:1;x=lerp(p[0]*(k?1:.35),p[0]*m,v);z=lerp(p[1]*(k?1:.35),p[1]*(k===4?.2:1),v);y=lerp(Y[k]-(k?.35:0),Y[k+1]+(k===4?-.15:.2),e);if(k===4)s*=lerp(1,.62,v);sp=l*5;if(k===4&&v>=1)s=0}
       else{const v=(l-FALL)/REST;sp=FALL*5;
         if(k===b.fate){const e=smooth(v),a=Math.atan2(p[1],p[0]),R0=Math.hypot(p[0],p[1]),R=lerp(R0,4.6,e);x=Math.cos(a)*R;z=Math.sin(a)*R*.8+.3*e;y=SY[k]+.2+Math.sin(clamp(v*1.5)*Math.PI)*1.15-Math.max(0,v-.55)*Math.max(0,v-.55)*26;s*=1-seg(v,.85,1);sp+=v*6}
         else{x=lerp(p[0],p1[0],smooth(v));z=lerp(p[1],p1[1],smooth(v));y=SY[k]+.2+Math.abs(Math.sin(v*Math.PI*3))*.22*(1-v)-seg(v,.86,1)*.5}
@@ -89,11 +87,11 @@ export class Fan{
 export class Finale{
   constructor(tex){
     const G=this.group=new THREE.Group();G.position.set(X,0,Z);
-    const m=this.mach=new THREE.Group();m.position.y=MACH;['#3a1524','#6d1b2c','#b3151b','#e2571f','#f7b52f'].forEach((c,i)=>{const s=new THREE.Shape(),r=4.3-i*.62;for(let k=0;k<=140;k++){const a=k/140*Math.PI*2,q=r*(1+.035*Math.sin(a*14+i*2));k?s.lineTo(Math.cos(a)*q,Math.sin(a)*q):s.moveTo(Math.cos(a)*q,Math.sin(a)*q)}const d=sheet([s],c,.07);d.position.z=-3+i*.3;m.add(d);d.userData.s=(i%2?1:-1)*.05});this.discs=[...m.children];
+    const m=this.mach=new THREE.Group();m.position.y=MACH;['#2e1710','#6b2416','#b3151b','#e2571f','#f7b52f'].forEach((c,i)=>{const s=new THREE.Shape(),r=4.3-i*.62;for(let k=0;k<=140;k++){const a=k/140*Math.PI*2,q=r*(1+.035*Math.sin(a*14+i*2));k?s.lineTo(Math.cos(a)*q,Math.sin(a)*q):s.moveTo(Math.cos(a)*q,Math.sin(a)*q)}const d=sheet([s],c,.07);d.position.z=-3+i*.3;m.add(d);d.userData.s=(i%2?1:-1)*.05});this.discs=[...m.children];
     const h=5.1,c=CUT.machine,ph=this.ph=new THREE.Mesh(new THREE.PlaneGeometry(h*c.w/c.h,h),new THREE.MeshLambertMaterial({map:tex.machine,transparent:true,alphaTest:.02}));ph.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex.machine,alphaTest:.5});ph.castShadow=true;ph.position.set(0,-.1,.2);m.add(ph);G.add(m);
     const w=this.tw=new THREE.Group();w.position.set(0,TW,-1.6);this.k=6.3;this.lay=S.geo.taiwan.map((l,i)=>{const q=sheet(toShapes(l,this.k),['#0f4334','#1c5e44','#2f7f52','#5f9a4f','#93b257','#cfd57f','#fff3dc'][i],.07);w.add(q);return q});
     // 海浪等高紙
-    ['#c62a22','#de4a26','#f08a34'].forEach((c,i)=>{const q=sheet(toShapes(S.sea[i],this.k),c,.06);q.position.z=-.66+i*.2;w.add(q)});
+    ['#ffdf97','#fbc54a','#f59a2b'].forEach((c,i)=>{const q=sheet(toShapes(S.sea[i],this.k),c,.06);q.position.z=-.66+i*.2;w.add(q)});
     this.pin=new THREE.Vector3(S.taichung[0]*this.k,S.taichung[1]*this.k,1.3);
     this.rip=[0,1,2].map(i=>{const s=new THREE.Shape();s.absarc(0,0,1,0,Math.PI*2);const q=new THREE.Path();q.absarc(0,0,.86,0,Math.PI*2);s.holes.push(q);const e=sheet([s],i%2?'#ffe01b':'#fff3dc',.03,{cast:false});e.position.copy(this.pin);w.add(e);return e});
     G.add(w);

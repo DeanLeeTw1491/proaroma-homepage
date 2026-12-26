@@ -1,17 +1,17 @@
 /* 一顆生豆 ⇄ 勁香團蝴蝶
-   五層紙：在生豆狀態是等高線般的豆身，在蝴蝶狀態是翅膀與四道外框 */
+   豆身是平滑的立體曲面（bean.js），攤平後成為翅膀最內層；四道外框收在豆子裡，展開時才滑出來 */
 import * as THREE from 'three';
 import S from './shapes.json';
 import {paperMat,edgeMat,toShapes,extrude} from './paper.js';
+import {Bean,crease} from './bean.js';
 import {clamp,lerp,smoother,outBack,seg} from './util.js';
 
-const BEAN=['#4d6b48','#6b8759','#8aa36b','#a9bd80','#c9d69a'];
-const WING=['#fff3dc','#e2231a','#f6891f','#ffe01b','#6f0a78'];
+const WING=['#fff3dc','#e2231a','#f6891f','#ffe01b','#6b1016'];
 const N=S.wingRings[0].length/2;
 
-/* 半顆豆子的輪廓，點序與翅膀一致：頂端→外緣→底端→沿中線回頂端 */
+/* 外框收起時的輪廓（藏在豆子裡），點序與翅膀一致：頂端→外緣→底端→沿中線回頂端 */
 function halfBean(k){
-  const out=new Float32Array(N*2),a=1.02*(1-.165*k),b=1.42*(1-.15*k),gap=.018+.032*k,no=220;
+  const out=new Float32Array(N*2),a=.8-.03*k,b=1.12-.04*k,gap=.07,no=220;
   for(let i=0;i<N;i++){let x,y;
     if(i<=no){const t=i/no*Math.PI;x=Math.max(gap,Math.sin(t)*a);y=Math.cos(t)*b}
     else{const t=(i-no)/(N-no);x=gap+.03*Math.sin(t*Math.PI);y=lerp(-b,b,t)}
@@ -26,18 +26,17 @@ class MorphSheet{
     g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nv*3),3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(nv*2),2).setUsage(THREE.DynamicDrawUsage));
     this.idx=new Uint16Array((N-2)*6+N*6);g.setIndex(new THREE.BufferAttribute(this.idx,1).setUsage(THREE.DynamicDrawUsage));
-    this.cA=new THREE.Color(BEAN[k]);this.cB=new THREE.Color(WING[k]);
-    this.mat=[deform(paperMat(BEAN[k]),uni),deform(edgeMat(BEAN[k]),uni)];
+    this.mat=[deform(paperMat(WING[k]),uni),deform(edgeMat(WING[k],.34),uni)];
     this.mesh=new THREE.Mesh(g,this.mat);this.mesh.castShadow=this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;
     this.mesh.customDepthMaterial=deform(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),uni);
     this.tmp=[];for(let i=0;i<N;i++)this.tmp.push(new THREE.Vector2());
   }
   update(u){ // u: 0 生豆 → 1 蝴蝶
-    const k=this.k,v=smoother(clamp(u*1.35-(4-k)*.0875)),P=this.P,A=this.A,B=this.B,th=lerp(.13,.028,v);
-    const z=lerp(k*.13,-(4-k)*.034,v),bulge=Math.sin(v*Math.PI);
+    const k=this.k,v=smoother(clamp(u*1.35-(4-k)*.0875)),P=this.P,A=this.A,B=this.B,th=.028;
+    const z=lerp(-.1,0,v)-(4-k)*.034,bulge=Math.sin(v*Math.PI);
     for(let i=0;i<N;i++){
       let x=lerp(A[i*2],B[i*2],v),y=lerp(A[i*2+1],B[i*2+1],v);
-      x+=this.side*.17*Math.sin(y*1.9)*(1-v);          // 豆子中線的 S 形
+      x+=this.side*crease(y)*(1-v);                     // 跟著豆子中線的 S 形
       x+=bulge*.12*Math.sin(i/N*Math.PI*6);
       P[i*2]=x;P[i*2+1]=y;this.tmp[i].set(x,y)}
     const p=this.geo.attributes.position.array,n=this.geo.attributes.normal.array,uv=this.geo.attributes.uv.array;
@@ -52,10 +51,8 @@ class MorphSheet{
     const f=c;for(let i=0;i<N;i++){const s=N*2+i*4;I[c++]=s;I[c++]=s+1;I[c++]=s+2;I[c++]=s;I[c++]=s+2;I[c++]=s+3}
     this.geo.clearGroups();this.geo.addGroup(0,f,0);this.geo.addGroup(f,c-f,1);
     for(const a of['position','normal','uv'])this.geo.attributes[a].needsUpdate=true;this.geo.index.needsUpdate=true;
-    const col=this.mat[0].color.copy(this.cA).lerp(this.cB,smoother(seg(v,.15,.8)));this.mat[1].color.copy(col).lerp(WHITE,.34);
   }
 }
-const WHITE=new THREE.Color('#fff');
 /* 翅膀拱起＋斑紋逐片長出 */
 function deform(mat,uni,cells=false){
   mat.side=THREE.DoubleSide;
@@ -91,25 +88,26 @@ export function merge(geos){
 export class Butterfly{
   constructor(){
     this.group=new THREE.Group();this.inner=new THREE.Group();this.group.add(this.inner);
-    this.uni={uCurl:{value:0},uReveal:{value:0}};this.u=-1;this.halves=[];
+    this.uni={uCurl:{value:0},uReveal:{value:0}};this.u=-1;this.halves=[];this.bean=new Bean(this.uni,WING[4]);
     const red=cells(S.wingRed,.03,.03,'#e5201b',this.uni),yel=cells(S.wingYellow,.055,.03,'#ffe81a',this.uni);
     for(const side of[1,-1]){
       const h=new THREE.Group(),sheets=[];h.scale.x=side;
-      for(let k=0;k<5;k++){const m=new MorphSheet(k,this.uni,side);sheets.push(m);h.add(m.mesh)}
+      for(let k=0;k<4;k++){const m=new MorphSheet(k,this.uni,side);sheets.push(m);h.add(m.mesh)}
+      h.add(this.bean.half[side>0?0:1]);
       const r=side>0?red:red.clone(),y=side>0?yel:yel.clone();h.add(r,y);
       this.inner.add(h);this.halves.push({h,sheets,cells:[r,y]});
     }
     const b=this.body=new THREE.Group();
     const add=(l,c,z,d=.04)=>{const m=new THREE.Mesh(merge(toShapes(l).map(s=>extrude([s],d))),[paperMat(c),edgeMat(c)]);m.position.z=z;m.castShadow=m.receiveShadow=true;b.add(m);return m};
-    add(S.bodySkin,'#e9c48c',.06);add(S.bodyRed,'#e5201b',.1,.05);add(S.bodyPurple,'#6f0a78',.15,.05);add(S.bodyYellow,'#ffe81a',.19);
+    add(S.bodySkin,'#e9c48c',.06);add(S.bodyRed,'#e5201b',.1,.05);add(S.bodyPurple,'#6b1016',.15,.05);add(S.bodyYellow,'#ffe81a',.19);
     this.inner.add(b);this.set(0);
   }
   set(u){
     u=clamp(u);if(Math.abs(u-this.u)<1e-4)return;this.u=u;
     const m=seg(u,.06,.74);
-    for(const{sheets}of this.halves)for(const s of sheets)s.update(m);
-    const r=this.uni.uReveal.value=seg(u,.6,1);for(const{cells}of this.halves)cells.forEach(c=>c.visible=r>.001);
-    const q=seg(u,.52,.84);this.body.visible=q>0;this.body.scale.set(outBack(q),Math.max(.001,outBack(q,1.1)),1);
+    this.bean.uM.value=clamp(m*1.35);for(const{sheets}of this.halves)for(const s of sheets){s.mesh.visible=m>.02;if(m>.02)s.update(m)}
+    const r=this.uni.uReveal.value=seg(u,.34,.92);for(const{cells}of this.halves)cells.forEach(c=>c.visible=r>.001);
+    const q=seg(u,.4,.76);this.body.visible=q>0;this.body.scale.set(outBack(q),Math.max(.001,outBack(q,1.1)),1);
   }
   /* open：0 展平，正值翅膀往前合 */
   pose(open,curl){this.halves[0].h.rotation.y=-open;this.halves[1].h.rotation.y=open;this.uni.uCurl.value=curl}

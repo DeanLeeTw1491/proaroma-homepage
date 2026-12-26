@@ -6,7 +6,7 @@ import {merge} from '../butterfly.js';
 import {rng,seg,outBack,outCubic,clamp,smoother,lerp} from '../util.js';
 
 const LAYERS=[ // z, 洞半徑, 顏色, 花瓣數
-  [-2.2,2.62,'#b3151b',7],[-3.7,2.66,'#c8231e',9],[-5.3,2.62,'#dc3f22',8],[-7,2.52,'#ea6128',11],[-8.9,2.34,'#f38a34',9],[-11,2.06,'#f8ae3c',12],
+  [-2.2,2.62,'#fff0d2',7],[-3.7,2.66,'#ffdf97',9],[-5.3,2.62,'#fbc54a',8],[-7,2.52,'#f59a2b',11],[-8.9,2.34,'#e8642a',9],[-11,2.06,'#c4321d',12],
   [-15,3.6,'#1c5a44',7],[-19,3.5,'#2a7850',8],[-23.5,3.5,'#5f9a4f',9],[-28,3.5,'#a9bf55',8],[-32.5,3.6,'#f4c83a',10]];
 function hole(r,l,ph,amp=.055){const p=[];const n=l*18;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=r*(1+amp*Math.pow(Math.abs(Math.sin(a*l/2+ph)),.7)*1.6-amp+.03*Math.sin(a*3+ph*2));p.push(new THREE.Vector2(Math.cos(a)*k,Math.sin(a)*k))}return new THREE.Path(p)}
 
@@ -21,7 +21,7 @@ export class Forest{
       const s=new THREE.Shape([[-26,-20],[26,-20],[26,20],[-26,20]].map(p=>new THREE.Vector2(...p)));s.holes.push(hole(rad,l,i*1.3,i<6?.055:.09));
       const m=sheet([s],c,.1,{uv:.28,edge:.42});if(i&&i<6)m.material.forEach(q=>{q.emissive=q.color.clone();q.emissiveIntensity=.1+i*.05});m.position.z=z;m.userData.spin=(i%2?1:-1)*(.12+i*.025);this.group.add(m);this.layers.push(m)});
     // 兩側的立體字
-    this.char=['勁','香'].map((k,i)=>{const t=S.text[k],m=sheet(toShapes(t.p,1,-t.w/2,-.38),'#fff3dc',.09,{uv:.6,edge:.1});this.group.add(m);return m});
+    this.char=['勁','香'].map((k,i)=>{const t=S.text[k],m=sheet(toShapes(t.p,1,-t.w/2,-.38),'#c8171d',.09,{uv:.6,edge:.1});this.group.add(m);return m});
     // 枝葉與果實
     this.leaves=[];const n=150;
     for(let i=0;i<n;i++){const z=-10.5-r()*25,a=r()*Math.PI*2,rad=2.9+r()*2.6;this.leaves.push({z,a,rad,s:1.5+r()*1.9,in:a+Math.PI+(r()-.5)*1.5,tx:(r()-.5)*1.1,ty:(r()-.5)*.9,p:r()*6.28})}
