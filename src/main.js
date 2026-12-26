@@ -137,7 +137,7 @@ function draw(T,t,dt){
   fan.update(T,t,portrait,hover);
   renderer.render(scene,camera);
 }
-/* 虎袋版：老闆娘與老闆坐在豆子上，從首頁一路飛到台中；最後豆子落在台中，兩位坐到台灣旁邊 */
+/* 虎袋版：老闆娘與老闆先在左下的藍桌後面，往下滑時依序跳上豆子，一路飛到台中；最後豆子落在台中，兩位坐到台灣旁邊 */
 const sv=new THREE.Vector3(),sq=new THREE.Quaternion(),off=new THREE.Vector3(),eu=new THREE.Euler();
 // 兩位加豆子比蝴蝶高：各幕往下讓開選單與國名（PY 為直式）
 const PY=track([[1.86,0],[2.03,-.55],[2.9,-.55],[3.03,0],[5.95,0],[6.08,-.5],[6.42,-.5],[6.56,0]]);
@@ -147,11 +147,15 @@ function ride(T,t,s,g){
   cover.update(T,t,portrait,vw/vh);const up=smoother(seg(T,6.76,6.92)),a=B.amp(T),hop=x=>Math.sin(clamp(x)*Math.PI),bob=phase*.42;
   // 飛行姿態比蝴蝶平穩，像坐在小船上
   const on=lerp(.8,1,smoother(seg(T,.3,.7)));g.rotation.set(lerp(g.rotation.x,g.rotation.x*.18+.14,on),g.rotation.y*lerp(1,.8,on),g.rotation.z*lerp(1,.4,on)*(1-up)+.35*up);
-  const L=1-up,go_=hop(seg(T,.16,.3))-hop(seg(T,.3,.56))*1.4; // 出發：先往下蹲，再彈起來
+  const L=1-up,go_=hop(seg(T,.43,.57))+hop(seg(T,.52,.68)); // 每跳上一個，豆子沉一下
   bf.inner.scale.setScalar(lerp(1,1.05,L));bf.inner.rotation.set(0,L*Math.sin(bob)*(.08+.14*a),L*Math.PI/2);bf.inner.position.y=-L+Math.abs(Math.sin(bob))*.05*a*L;
-  if(!portrait){g.position.x+=DX(T);g.position.y+=DY(T)}else g.position.y+=PY(T)-.42*smoother(seg(T,3.12,3.24))*(1-smoother(seg(T,3.42,3.54)));g.position.y+=.24*(1-smoother(seg(T,.6,.95)))-go_*.16;
-  [[lady.group,-.56,.66,.04,.8,.3],[boss.group,.53,.68,-.1,1.7,.36]].forEach(([w,x,y,z,ph,at],i)=>{
-    off.set(x,y+Math.abs(Math.sin(bob+ph))*.06*a+hop(seg(T,at,at+.2))*.42,z).multiplyScalar(s).applyQuaternion(g.quaternion).add(g.position);w.position.copy(off);w.quaternion.copy(g.quaternion);w.scale.setScalar(s);
+  if(!portrait){g.position.x+=DX(T);g.position.y+=DY(T)}else g.position.y+=PY(T)-.42*smoother(seg(T,3.12,3.24))*(1-smoother(seg(T,3.42,3.54)));g.position.y+=.24*(1-smoother(seg(T,.6,.95)))-go_*.17;
+  const gap=3.437*vw/vh-2.35,sk=portrait?1.12:Math.min(1.42,gap*.455),sx=portrait?-1.45:-2.29-gap/2; // 左下座位：依圓盤左邊剩下的寬度決定大小
+  [[lady.group,-.56,.66,.04,.8,.25],[boss.group,.53,.68,-.1,1.7,.15]].forEach(([w,x,y,z,ph,at],i)=>{
+    off.set(x,y+Math.abs(Math.sin(bob+ph))*.06*a,z).multiplyScalar(s).applyQuaternion(g.quaternion).add(g.position);w.position.copy(off);w.quaternion.copy(g.quaternion);w.scale.setScalar(s);
+    const e=smoother(seg(T,at,at+.31));
+    if(e<1){sv.set(sx+(i-.5)*1.02*sk,(portrait?-3.62:-1.86)+(i?.56:.52)*sk-.16*hop(seg(T,at-.1,at+.05)),-1.32-i*.06);w.position.lerpVectors(sv,off,e);w.position.x-=hop(e)*(portrait?[.12,.75][i]:0);w.position.y+=hop(e)*(portrait?1.15:.85);w.position.z+=hop(e)*(portrait?[1.5,2.2][i]:.9); // 手機是從豆子正下方起跳，要往左前方繞出來
+     w.quaternion.copy(sq.setFromEuler(eu.set(0,.1,-hop(e)*.32))).slerp(g.quaternion,e);w.scale.setScalar(lerp(sk,s,e))}
     if(T>6.68){const q=smoother(seg(T,6.7+i*.025,6.84+i*.025));sv.set(X+(portrait?[.8,1.5][i]:Math.min(2.78,1.88*vw/vh-.5)-1+i),TW+(portrait?-1.62:-1.86),Z+.95-i*.14);w.position.lerp(sv,q);w.position.y+=hop(q)*.7;w.quaternion.slerp(sq.setFromEuler(eu.set(0,-.1,0)),q);w.scale.setScalar(lerp(s,portrait?.68:.96,q))} // 依序跳下來坐好
   });
   const end=smoother(seg(T,6.7,6.86)),look=clamp(ptr.x*.7+(1-end)*Math.sin(t*.6)*.3-end*.6,-1,1),ly=clamp(ptr.y*.6+end*.25,-1,1);lady.update(t,look,ly);boss.update(t+.7,look,ly);

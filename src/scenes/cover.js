@@ -9,8 +9,8 @@ import {rng,seg,smoother,clamp} from '../util.js';
 const SPOTS=[
   ['P',-5.05,.98,-2.42,1.62,-1.1,1.2,.2],['R',-4.1,1.62,-1.95,2.45,-1,1.2,.12],['O',-3,2.1,-1.12,2.98,-1.2,1.28,0],
   ['A',2.42,2.12,.5,3.02,-1.1,1,.06],['R',3.27,1.72,1.32,2.74,-1,1,-.08],['O',4.08,1.14,2,2.14,-1.2,1.08,0],['M',4.72,.3,2.4,1.3,-1,1,-.2],['A',5.12,-.72,2.46,.36,-1.1,1,-.24],
-  ['bean4',-2.92,.85,-2.6,.6,-1.5,.9,0],['bean3',-5.55,2.12,-1.15,-2.95,-1.6,.8,.2],['bean2',3.45,.05,2.55,-2.2,-1.3,.85,.15],
-  ['bean1',4.05,-1.02,2.6,-1,-1.2,.85,.1],['bean3',2.75,-.98,-2.62,-.72,-1.4,.9,-.3],['sq',5.16,1.88,-2.15,-2.15,-1.95,.95,.1]];
+  ['bean4',-2.92,.85,-2.6,.6,-1.5,.9,0],['bean3',-5.55,2.12,.5,-3,-1.6,.8,.2],['bean2',3.45,.05,2.62,-1.62,-1.3,.85,.15],
+  ['bean1',4.05,-1.02,2.62,-.62,-1.2,.85,.1],['bean3',2.75,-.98,-2.62,-.72,-1.4,.9,-.3],['sq',5.16,1.88,1.95,-2.68,-1.95,.95,.1]];
 export class Cover{
   constructor(){
     const g=this.group=new THREE.Group();this.bits=SPOTS.map(([k,x,y,px,py,z,s,r],i)=>{const m=bit(k,'orange',.09);m.userData={s,x,y,px,py,z,r,p:i*1.7};g.add(m);return m});
@@ -25,7 +25,7 @@ export class Cover{
     this.group.visible=T<1;if(!this.group.visible)return;const p=smoother(seg(T,.14,.78)),k=portrait?1:clamp((3.437*aspect-2.2)/3.8,.45,1); // 畫面較窄時字往內收、縮小
     this.bits.forEach((m,i)=>{const u=m.userData,x=portrait?u.px:Math.sign(u.x)*(2.2+(Math.abs(u.x)-2.2)*k),y=portrait?u.py:u.y,l=Math.hypot(x,y),f=p*(2.2+(i%4)*1.1);
       m.position.set(x+x/l*f,y+y/l*f+Math.sin(t*.8+u.p)*.05,u.z+p*(1+(i%3)*.9));const q=u.s*(portrait&&i<8?.86:k);m.scale.set(q,q,1);m.rotation.set(0,Math.sin(t*.5+u.p)*.1+p*(i%2?.9:-.9),u.r+Math.sin(t*.6+u.p)*.03+p*(i%2?1.2:-1.2))});
-    this.floor.position.set(0,(portrait?-3.62:-1.86)-smoother(seg(T,.2,.62))*4.5,-.75);
-    this.valve.position.set(portrait?-2.15:2.2+3*k,portrait?-2.15:1.88,-2.09);
+    this.floor.position.set(0,(portrait?-3.62:-1.86)-smoother(seg(T,.33,.72))*4.5,-.75);
+    this.valve.position.set(portrait?1.95:2.2+3*k,portrait?-2.68:1.88,-2.09);
   }
 }
